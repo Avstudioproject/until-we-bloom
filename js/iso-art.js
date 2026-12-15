@@ -108,7 +108,7 @@ UWB.iso = (() => {
 <g class="legB"><rect x="2" y="-17" width="10" height="15" rx="5" fill="${l.bottomStyle === 'skirt' ? l.skin : l.bottom}" ${L}/><ellipse cx="7" cy="-2" rx="7" ry="4" fill="${l.shoes}" ${L}/></g>`;
     const torso = `<path d="M${-w},-14 Q${-w - 2},-38 0,-40 Q${w + 2},-38 ${w},-14Z" fill="${top}" ${L}/>` +
       (l.inner && !back ? `<path d="M-5,-39 L5,-39 L6,-15 L-6,-15Z" fill="${l.inner}"/>` : '') +
-      (l.bottomStyle === 'skirt' ? `<path d="M${-w + 1},-20 L${w - 1},-20 L${w + 5},-8 Q0,-4 ${-w - 5},-8Z" fill="${l.bottom}" ${L}/>` : '') +
+      (l.bottomStyle === 'skirt' ? `<path class="skirt" d="M${-w + 1},-20 L${w - 1},-20 L${w + 5},-8 Q0,-4 ${-w - 5},-8Z" fill="${l.bottom}" ${L}/>` : '') +
       (l.bottomStyle !== 'skirt' ? `<path d="M${-w},-16 H${w}" stroke="${l.bottom}" stroke-width="4"/>` : '');
     const arm = (x, cls) => `<g transform="translate(${x},-36)"><g class="${cls}"><path d="M0,0 V14" stroke="${LINE}" stroke-width="10" stroke-linecap="round"/><path d="M0,0 V14" stroke="${top}" stroke-width="6.2" stroke-linecap="round"/><circle cy="17" r="4.6" fill="${l.skin}" ${L}/></g></g>`;
     const arms = side ? arm(2, 'armA') : arm(-w - 1, 'armA') + arm(w + 1, 'armB');

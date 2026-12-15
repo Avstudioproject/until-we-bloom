@@ -1,6 +1,6 @@
 # Until We Bloom: development checklist
 
-Last updated: 15 December 2026 (Cinematic expansion, Phase 2 part 1: character motion and interaction fixes)
+Last updated: 15 December 2026 (Cinematic expansion, Phase 2 part 2: poses, held items, hair and clothing)
 
 ## Previously completed
 - Isometric dollhouse home: bedroom, living room, kitchen, dining area, porch, backyard
@@ -339,8 +339,19 @@ How it was tested: automated browser tests in headless Chromium (Playwright) on 
   - Sitting down, standing up and stepping onto an interaction spot glide (about a fifth of a second) instead of jumping
   - Reduced motion is respected
 
+## Newly implemented (Cinematic expansion, Phase 2 part 2: poses, held items, hair and clothing)
+- Arms now act out each couple interaction and ease in and out of it: arms around each other in hugs and cuddles, hands on shoulders for a kiss, a hand on the head for head pats, both hands on the cheeks, wiggling fingers for tickles, arms up for dancing, flowers and snacks held out, a phone held up for a selfie
+- Holding hands: each arm reaches exactly far enough for your hands to meet between you, and stays joined while you walk together
+- Piggyback: the carrier's arms hold the rider's legs, the rider's arms go around their shoulders and their legs swing
+- Eating together: both of you lift a spoon to your mouths in turn
+- Movie night: you nibble popcorn or sip cocoa or soda from a mug during the film
+- Cooking: you stir with a ladle at the stove while the cooking menu is open (PS helps when she's in the kitchen)
+- Shopping: the shopping bag is held in your hand and moves with your arm; pushing a cart puts both hands on the handle
+- Bikes: legs pedal in step with how fast you ride, hands on the handlebars
+- Hair sways and trails behind when walking and running, and settles when you stop; skirts swing with each step
+
 ## In progress
-- Cinematic expansion Phase 2 part 2: poses for eating, drinking, carrying, cooking, riding bikes, dancing, hugging (arms around each other), holding hands (hands meeting), piggyback alignment, sleeping and standing up; hair and clothing movement; an audit of every activity scene for clipping, layering and positions
+- Cinematic expansion Phase 2 part 3: sleeping and waking poses, a scene-by-scene audit of every activity (garden, beach, park, café, dates) for clipping and layering, and the gentle camera zoom before entering an activity
 
 ## Awaiting dependencies
 - Hygiene from showers and baths: no hygiene stat exists yet, so freshening up is cosmetic
@@ -378,6 +389,11 @@ How it was tested: automated browser tests in headless Chromium (Playwright) on 
 - First-person Bloom Mart: the store sells the 31 products that already exist in the game, so frozen foods and ice cream share one section (ice cream is the only frozen product). Produce is still priced per piece; the scale shows the weight for fun
 - First-person Bloom Mart: turning a product flips between its front and back (not a full 3D turn)
 - First-person Bloom Mart hasn't been tried on a real phone or by two real devices at the same time yet; it was tested in desktop and phone-sized browsers with two players
+
+## Testing results (Cinematic expansion, Phase 2 part 2)
+- Visual audit: every pose screenshotted on Alex and PS up close (15 poses), plus the real hug, hold hands (standing and walking) and piggyback flows. Raised-arm angles for head pats, dancing, eating and drinking were adjusted after the first audit so hands stop at the head instead of going above it
+- Measured during a real hug: both characters' arms reach around each other (both at the same angle), with no errors
+- All earlier tests still pass: character motion (10), live play (8), two players (21), first-person Bloom Mart at desktop and phone size (54)
 
 ## Testing results (Cinematic expansion, Phase 2 part 1)
 - Visual audit: all 15 couple interactions screenshotted before and after. Before: both characters invisible during the interaction (on a computer), and when they were drawn one hid the other. After: both visible, side by side, facing each other

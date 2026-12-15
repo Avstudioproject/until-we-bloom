@@ -159,7 +159,8 @@ window.UWB = window.UWB || {};
         // look toward your partner when they're close
         const other = home && (a === home.me ? home.partner : a === home.partner ? home.me : null);
         const near = other && other.g.style.display !== 'none' && dist(a, other) < 3.5 ? other : null;
-        UWB.anim.tick(a, { lift: a.ride ? -34 : 0, self: { sx: p[0] }, lookAt: near ? { sx: P(near.x, near.y)[0] } : null });
+        const op = near ? { sx: P(near.rx != null ? near.rx : near.x, near.ry != null ? near.ry : near.y)[0] } : null;
+        UWB.anim.tick(a, { lift: a.ride ? -34 : 0, self: { sx: p[0] }, lookAt: op, other: op, carrying: !!(other && other.ride === a) });
       } else a.body.firstChild.setAttribute('transform', `translate(0,${a.sitting ? 10 : a.ride ? -34 : 0}) scale(${a.view.flip},1)`);
       if (a.bike) a.body.firstChild.lastChild.setAttribute('transform', 'translate(0,-18) scale(.92)');
     } else {
@@ -695,6 +696,7 @@ window.UWB = window.UWB || {};
       if (meal && UWB.econ.have({ ['meal_' + meal]: 1 })) return eatMeal(meal);
       if (!st.cookies) return say('Nothing on the table yet. Cook something together first!');
       st.cookies = Math.max(0, st.cookies - 2); refreshPiece('plate');
+      if (UWB.anim) { UWB.anim.pose(me, 'eat', 6600); UWB.anim.pose(q, 'eat', 6600, { t0: performance.now() / 1000 - 0.8 }); }
       bubble(me, 'Mmm!');
       setTimeout(() => { if (home) { bubble(q, 'So good'); hearts(headPos(q).x, headPos(q).y, 2); } }, 700);
       UWB.econ.earn('eat', { xp: 8, note: 'Ate together' });
@@ -710,6 +712,7 @@ window.UWB = window.UWB || {};
     const dish = el(layer('fx'), `<g class="lv-popbig"><ellipse rx="16" ry="7" fill="#fff" stroke="#6b5878" stroke-width="1.4"/><ellipse cy="-3" rx="10" ry="5" fill="${meal === 'burnt' ? '#6b5878' : '#ffb36b'}"/><path class="steam" d="M-4,-8 q-3,-5 0,-10 M4,-8 q3,-5 0,-10" stroke="#fff" stroke-width="1.6" fill="none"/></g>`);
     dish.setAttribute('transform', `translate(${p[0].toFixed(1)},${p[1].toFixed(1)})`);
     setTimeout(() => dish.remove(), 6000);
+    if (UWB.anim) { UWB.anim.pose(me, 'eat', 6600); UWB.anim.pose(q, 'eat', 6600, { t0: performance.now() / 1000 - 0.8 }); }
     bubble(me, meal === 'burnt' ? 'Crunchy...!' : 'Mmm!');
     setTimeout(() => { if (home) { bubble(q, meal === 'burnt' ? 'Hehe, still good' : 'So good'); hearts(headPos(q).x, headPos(q).y, 2); } }, 800);
     UWB.econ.earn('eat', { xp: 8, note: `Ate ${name.toLowerCase()} together` });
@@ -844,6 +847,8 @@ window.UWB = window.UWB || {};
     }
     const T = (ms, f) => movie.timers.push(setTimeout(() => { if (home && movie) f(); }, ms));
     const I2 = (ms, f) => movie.timers.push(setInterval(() => { if (home && movie) f(); }, ms));
+    // nibble popcorn and sip your drinks during the film
+    if (UWB.anim && (movie.snack || movie.drink)) T(7000, () => [me, q].forEach((a, i) => { if (onSofa(a)) UWB.anim.pose(a, movie.drink ? 'drink' : 'eat', 0, { while: () => !!(home && movie && onSofa(a)), t0: performance.now() / 1000 - i * 1.7 }); }));
     // cuddle up: heads on shoulders
     T(5000, () => { [me, q].forEach(a => { if (onSofa(a)) a.g.classList.add(a.sitting.i === 0 ? 'lean-r' : 'lean-l'); }); const mm = headPos(me); hearts(mm.x + 20, mm.y, 3); });
     // reactions
@@ -1334,6 +1339,7 @@ window.UWB = window.UWB || {};
     const me = home.me;
     if (!me.extra) return;
     if (me.cart) me.extra.innerHTML = `<g transform="translate(${(me.view.flip || 1) * 24},2) scale(${me.view.flip || 1},1)">${M.cartSVG(M.count())}</g>`;
+    else if (me.bags && UWB.anim) me.extra.innerHTML = '';   // the bag is drawn in your hand (js/anim.js)
     else if (me.bags) me.extra.innerHTML = `<g transform="translate(16,-36)"><path d="M-7,0 h14 l-2,14 h-10z" fill="#dff1e6" stroke="#6b5878" stroke-width="1.3"/><path d="M-4,0 q4,-7 8,0" fill="none" stroke="#6b5878" stroke-width="1.3"/><circle cx="-2" cy="-2" r="2.4" fill="#ff8f8f"/><circle cx="3" cy="-3" r="2.2" fill="#a8d5a2"/></g>`;
     else me.extra.innerHTML = '';
   }
@@ -1454,7 +1460,16 @@ window.UWB = window.UWB || {};
     kitchenAt = at && typeof at.x === 'number' ? at : null;
     const k = kitchenSpot();
     if (!home.partnerLive && q.g.style.display === 'none') { wakePartnerForPlay(); home.npcAwakeUntil = now() + 5 * 60000; walkTo(q, k.x - 0.1, k.y + 0.3, () => faceTo(q, home.me.x, home.me.y), true); }
-    setTimeout(() => { if (home) UWB.cooking.open(cookApi); }, home.partnerLive ? 0 : 900);
+    setTimeout(() => {
+      if (!home) return;
+      UWB.cooking.open(cookApi);
+      // stir at the stove while the cooking menu is open; PS helps if she's in the kitchen
+      if (UWB.anim) {
+        const open = () => document.body.classList.contains('panel-open');
+        faceTo(home.me, k.x, k.y - 1); UWB.anim.pose(home.me, 'cook', 600000, { while: open });
+        if (!home.partnerLive && dist(q, k) < 3) UWB.anim.pose(q, 'cook', 600000, { while: open, t0: performance.now() / 1000 - 0.4 });
+      }
+    }, home.partnerLive ? 0 : 900);
   }
   const cookApi = {
     helper: () => kitchenHelper(),
@@ -2310,6 +2325,13 @@ window.UWB = window.UWB || {};
     const prop = (markup, x, y, c) => { const g = el(layer('fx'), c ? `<g class="${c}">${markup}</g>` : markup); g.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})`); return g; };
     const later = (ms, f) => setTimeout(() => home && f(), ms);
     cls(a, 'joy', 2800); cls(b, 'joy', 2800);
+    // arms and hands for the interaction: who reaches, for how long
+    if (UWB.anim) {
+      const AP = UWB.anim.pose, both = { hug: 2400, kiss: 1900, cuddle: 2700, dance: 3300, slowdance: 5200 }, giver = { pats: 1900, cheeks: 1600, tickle: 1800, annoy: 2400, flowers: 1800, snacks: 2600, selfie: 2300, steal: 800, forehead: 1600 };
+      if (both[kind]) { AP(a, kind, both[kind]); AP(b, kind, both[kind]); }
+      else if (giver[kind]) AP(a, kind, giver[kind]);
+      if (kind === 'hands') { AP(a, 'hands', 30000, { while: () => !!(b.follow && b.follow.hands) }); AP(b, 'hands', 30000, { while: () => !!(b.follow && b.follow.hands) }); }
+    }
     const m = mid();
     switch (kind) {
       case 'hug': cls(a, 'lv-squeeze', 2200); cls(b, 'lv-squeeze', 2200); hearts(m.x, m.y, 5); later(500, () => bubble(b, fill(k.b))); break;

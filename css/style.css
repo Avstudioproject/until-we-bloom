@@ -318,6 +318,7 @@ body.iso #toast{top:76px}
 .iso-actor.sitting .legA,.iso-actor.sitting .legB{display:none}
 /* people's walking, running, turning and idle motion is worked out per frame in js/anim.js */
 .iso-actor.walking .person .bob,.iso-actor.running .person .bob{animation:none}
+.iso-actor .person .hairb{animation:none}
 .blush{transition:opacity .5s ease}
 .joy .blush,.lv-lean .blush,.blushing .blush{opacity:.95}
 .iso-actor.sitting .ashadow{display:none}

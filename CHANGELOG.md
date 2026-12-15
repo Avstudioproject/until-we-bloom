@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-15 · Poses, held items, hair and clothing (cinematic expansion, Phase 2 part 2)
+- Arms act out hugs, kisses, cuddles, head pats, cheek squishes, tickles, dancing, flowers, snacks and selfies
+- Holding hands: your hands actually meet, standing and walking
+- Piggyback: arms and legs line up between carrier and rider
+- Eating, sipping drinks at movie night, stirring while cooking, a shopping bag in your hand, hands on the cart handle, pedalling on bikes
+- Hair and skirts move with walking and settle when you stop
+
+
 ## 2026-12-15 · Character motion and interaction fixes (cinematic expansion, Phase 2 part 1)
 - Fix: Alex and PS no longer vanish during hugs, kisses, dances and other interactions on a computer
 - Fix: during interactions you stand side by side and face each other, instead of one of you hiding the other
