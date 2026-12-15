@@ -263,7 +263,8 @@ begin
 end $$;
 
 -- Private live room per household (positions, hearts, who's online). Only members can join their own room.
-alter table realtime.messages enable row level security;
+-- Supabase already turns this on and owns the table, so only switch it on if it is somehow off.
+do $$ begin if not (select relrowsecurity from pg_class where oid = 'realtime.messages'::regclass) then alter table realtime.messages enable row level security; end if; end $$;
 drop policy if exists "household members listen" on realtime.messages;
 create policy "household members listen" on realtime.messages
   for select to authenticated

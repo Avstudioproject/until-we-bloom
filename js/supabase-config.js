@@ -4,6 +4,6 @@
 // is decided by the database's security rules (only Alex and PS, after signing in).
 // NEVER put the "secret" or "service_role" key here.
 window.UWB_SUPABASE = {
-  url: '',             // for example 'https://abcdefghijklmno.supabase.co'
-  publishableKey: ''   // for example 'sb_publishable_...' (or the older "anon public" key, which also works)
+  url: 'https://dpaiydykcjwnannwcmks.supabase.co',           // for example 'https://abcdefghijklmno.supabase.co'
+  publishableKey: 'sb_publishable_mk-KUxiVBMFni0fZxifqwQ_tVuymyd2'   // for example 'sb_publishable_...' (or the older "anon public" key, which also works)
 };
