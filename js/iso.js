@@ -198,6 +198,7 @@ window.UWB = window.UWB || {};
     if (!path) { if (a === home.me) say("Can't get there from here."); return false; }
     if (!path.length) { a.path = null; a.onArrive = null; if (then) then(); return true; }
     a.path = path; a.onArrive = then || null; a.running = !!run;
+    if (a === home.me) a.follow = null;   // walking somewhere yourself lets go
     return true;
   }
   function followPath(a, dt, speed) {
@@ -2214,7 +2215,9 @@ window.UWB = window.UWB || {};
       me.path = null;
       faceTo(me, q.x, q.y); faceTo(q, me.x, me.y);
       if (kind === 'sit') { walkTo(me, SPOT.sofa.x + 0.4, SPOT.sofa.y + 0.2, () => sitDown(me, 'sofa', 1)); return; }
+      if (kind === 'follow' || kind === 'hands') q.follow = null;   // only one of you leads, so you never chase each other
       play(kind, q, me, home.other, home.me.role);
+      if (kind === 'follow' || kind === 'hands') say(`Following ${C.names[home.other]} for 30 seconds. Move or tap anywhere to let go.`);
     }
   };
   function finish(kind) {
@@ -2282,7 +2285,8 @@ window.UWB = window.UWB || {};
       case 'snacks': bubble(a, fill(k.a), 1400); later(1200, () => { bubble(b, fill(k.b), 1800); hearts(headPos(b).x, headPos(b).y, 3); }); break;
       case 'hands': case 'follow': {
         const follower = b;
-        follower.follow = { leader: a, hands: kind === 'hands', until: now() + 60000 };
+        follower.follow = { leader: a, hands: kind === 'hands', until: now() + 30000 };
+        if (a.follow && a.follow.leader === follower) a.follow = null;   // the leader never follows back
         bubble(b, fill(k.b), 1500);
         if (kind === 'hands') hearts(m.x, m.y + 40, 2);
         break;
@@ -2570,7 +2574,17 @@ window.UWB = window.UWB || {};
     if (live) {
       const pr = p.presence;
       if (!home.partnerLive) { home.partnerLive = true; q.x = pr.x; q.y = pr.y; q.g.style.display = ''; say(`${C.names[home.other]} is home!`); }
-      q.tx = clamp(pr.x, 0, HS.BOUNDS.x1); q.ty = clamp(pr.y, 0, HS.BOUNDS.y1);
+      const nx = clamp(pr.x, 0, HS.BOUNDS.x1), ny = clamp(pr.y, 0, HS.BOUNDS.y1), t = performance.now();
+      if (nx !== q.tx || ny !== q.ty || !pr.m) {
+        // estimate their walking speed from the last two updates, so we can carry on smoothly between them
+        const gap = q.sampleAt ? (t - q.sampleAt) / 1000 : 0;
+        if (pr.m && gap > 0.03 && gap < 0.6 && q.tx != null) {
+          let vx = (nx - q.tx) / gap, vy = (ny - q.ty) / gap; const sp = Math.hypot(vx, vy), cap = RUN * 2;
+          if (sp > cap) { vx *= cap / sp; vy *= cap / sp; }
+          q.vx = vx; q.vy = vy;
+        } else if (!pr.m) { q.vx = 0; q.vy = 0; }
+        q.tx = nx; q.ty = ny; q.sampleAt = t;
+      }
       q.moving = !!pr.m; q.running = !!pr.r;
       if (typeof pr.d === 'string') { const [v, f] = pr.d.split(':'); if (['S', 'SE', 'E', 'NE', 'N'].includes(v)) q.view = { v, flip: f === '-1' ? -1 : 1 }; }
       if (pr.o != null && home.outfit[home.other] !== pr.o) home.outfit[home.other] = Number(pr.o) || 0;
@@ -2786,14 +2800,21 @@ window.UWB = window.UWB || {};
       } else if (me.path) {
         followPath(me, dt, (me.running ? RUN : WALK) * (me.bike ? 1.8 : 1));
       } else if (me.follow && me.follow.leader) {
-        followLeader(me, dt);
+        if (now() > me.follow.until || (me.follow.leader === q && !home.partnerLive && q.g.style.display === 'none')) { me.follow = null; me.moving = false; }
+        else followLeader(me, dt);
       } else me.moving = false;
       if (me.ride && !me.ride.g) me.ride = null;
       if (me.ride) { me.x = me.ride.x - 0.08; me.y = me.ride.y - 0.08; me.view = me.ride.view; me.moving = false; }
 
       // ---- partner ----
       if (home.partnerLive) {
-        if (!q.sitting && !q.ride) { if (Math.hypot(q.tx - q.x, q.ty - q.y) > 6) { q.x = q.tx; q.y = q.ty; } else { q.x += (q.tx - q.x) * Math.min(1, dt * 8); q.y += (q.ty - q.y) * Math.min(1, dt * 8); } }
+        if (!q.sitting && !q.ride) {
+          // aim where they are now (last update plus how far they've walked since), not where they were
+          const age = q.moving && q.sampleAt ? Math.min(0.3, (performance.now() - q.sampleAt) / 1000) : 0;
+          const ax = q.tx + (q.vx || 0) * age, ay = q.ty + (q.vy || 0) * age;
+          if (Math.hypot(ax - q.x, ay - q.y) > 6) { q.x = ax; q.y = ay; }
+          else { const k = Math.min(1, dt * 12); q.x += (ax - q.x) * k; q.y += (ay - q.y) * k; }
+        }
       } else if (q.g.style.display !== 'none') {
         if (q.ride) { q.x = q.ride.x - 0.08; q.y = q.ride.y - 0.08; q.view = q.ride.view; }
         else if (q.follow && q.follow.leader) { if (now() > q.follow.until) q.follow = null; else followLeader(q, dt); }

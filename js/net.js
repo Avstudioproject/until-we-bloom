@@ -3,7 +3,7 @@
 // database). Nothing here is saved; if the room can't be reached, the game simply plays solo and keeps trying.
 //
 // Who's online and slower changes (sitting, sleeping, outfit, which area) go through Realtime Presence.
-// Walking positions are sent as small broadcast messages, at most about 7 a second and only while the other
+// Walking positions are sent as small broadcast messages, at most about 10 a second and only while the other
 // player is actually online, which keeps the free tier's message allowance comfortable.
 window.UWB = window.UWB || {};
 
@@ -101,7 +101,7 @@ UWB.net = (() => {
     if (!onlyMove) { track(); return; }
     if (!peers.size) { if (performance.now() - trackedAt > 5000) track(); return; }   // nobody watching: an occasional update is enough
     posPend = Object.assign(posPend || {}, Object.fromEntries(MOVE_KEYS.filter(k => k in next).map(k => [k, next[k]])));
-    const wait = 140 - (performance.now() - posAt);
+    const wait = 100 - (performance.now() - posAt);
     if (wait <= 0) sendPos(); else if (!posT) posT = setTimeout(sendPos, wait);
   }
   function heart(data) { if (ch && live) ch.send({ type: 'broadcast', event: 'heart', payload: data }).catch(() => {}); }
