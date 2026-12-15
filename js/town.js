@@ -120,8 +120,11 @@ UWB.town = (() => {
       `<path d="M${pt(mx, b.y0 - e, top)} L${pt(mx, b.y1 + e, top)}" stroke="${shade(b.roof, -0.2)}" stroke-width="2"/>` +
       Array.from({ length: 5 }, (_, i) => { const t = (i + 1) / 6; return `<path d="M${pt(b.x1 + e - (b.x1 + e - mx) * t, b.y0 - e, z + 44 * t)} L${pt(b.x1 + e - (b.x1 + e - mx) * t, b.y1 + e, z + 44 * t)}" stroke="${shade(b.roof, -0.1)}" stroke-width="1.2"/>`; }).join('');
   }
-  function windowX(x, y0, y1, z0, z1, lit) { return poly([pt(x + 0.01, y0, z0), pt(x + 0.01, y1, z0), pt(x + 0.01, y1, z1), pt(x + 0.01, y0, z1)], lit ? '#fff1c9' : '#cfe6f7', `class="twin" stroke="${OUT}" stroke-width="1.2"`) + `<path d="M${pt(x + 0.02, (y0 + y1) / 2, z0)} L${pt(x + 0.02, (y0 + y1) / 2, z1)}" stroke="#fff" stroke-width="2"/>`; }
-  function windowY(y, x0, x1, z0, z1) { return poly([pt(x0, y + 0.01, z0), pt(x1, y + 0.01, z0), pt(x1, y + 0.01, z1), pt(x0, y + 0.01, z1)], '#cfe6f7', `class="twin" stroke="${OUT}" stroke-width="1.2"`) + `<path d="M${pt((x0 + x1) / 2, y + 0.02, z0)} L${pt((x0 + x1) / 2, y + 0.02, z1)}" stroke="#fff" stroke-width="2"/>`; }
+  // warm light spilling out of a window onto the pavement at night (hidden by day)
+  function spillX(x, y0, y1) { const c = P(x + 0.7, (y0 + y1) / 2, 0); return `<ellipse class="winspill" cx="${f1(c[0])}" cy="${f1(c[1])}" rx="${f1((y1 - y0) * 26)}" ry="${f1((y1 - y0) * 11)}" fill="#ffe39a"/>`; }
+  function spillY(y, x0, x1) { const c = P((x0 + x1) / 2, y + 0.7, 0); return `<ellipse class="winspill" cx="${f1(c[0])}" cy="${f1(c[1])}" rx="${f1((x1 - x0) * 26)}" ry="${f1((x1 - x0) * 11)}" fill="#ffe39a"/>`; }
+  function windowX(x, y0, y1, z0, z1, lit) { return (z0 < 50 ? spillX(x, y0, y1) : '') + poly([pt(x + 0.01, y0, z0), pt(x + 0.01, y1, z0), pt(x + 0.01, y1, z1), pt(x + 0.01, y0, z1)], lit ? '#fff1c9' : '#cfe6f7', `class="twin" stroke="${OUT}" stroke-width="1.2"`) + `<path d="M${pt(x + 0.02, (y0 + y1) / 2, z0)} L${pt(x + 0.02, (y0 + y1) / 2, z1)}" stroke="#fff" stroke-width="2"/>`; }
+  function windowY(y, x0, x1, z0, z1) { return (z0 < 50 ? spillY(y, x0, x1) : '') + poly([pt(x0, y + 0.01, z0), pt(x1, y + 0.01, z0), pt(x1, y + 0.01, z1), pt(x0, y + 0.01, z1)], '#cfe6f7', `class="twin" stroke="${OUT}" stroke-width="1.2"`) + `<path d="M${pt((x0 + x1) / 2, y + 0.02, z0)} L${pt((x0 + x1) / 2, y + 0.02, z1)}" stroke="#fff" stroke-width="2"/>`; }
   function building(b) {
     let s = box(b.x0, b.y0, b.x1, b.y1, 0, b.h, b.wall, { top: shade(b.wall, -0.05) });
     s += box(b.x0, b.y0, b.x1, b.y1, 0, 16, shade(b.wall, -0.08));
@@ -190,7 +193,7 @@ UWB.town = (() => {
     s += `<g class="spout" transform="translate(${f1(top[0])},${f1(top[1])})"><path d="M0,0 Q-14,-6 -22,26 M0,0 Q14,-6 22,26 M0,0 Q-4,-14 -8,16 M0,0 Q4,-14 8,16" fill="none" stroke="#cfeaf7" stroke-width="2.4" stroke-linecap="round" opacity=".9"/><circle r="3" fill="#e3f4fb"/></g>`;
     return s;
   }
-  function lamp(x, y, on) { return box(x - 0.05, y - 0.05, x + 0.05, y + 0.05, 0, 78, '#8d7aa8') + `<g transform="translate(${f1(P(x, y, 86)[0])},${f1(P(x, y, 86)[1])})"><ellipse class="lampglow streetglow" cy="84" rx="40" ry="18" fill="#fff1c9" opacity="${on ? '.35' : '0'}"/><path d="M-8,4 Q0,-12 8,4Z" fill="#fff6c9" stroke="${OUT}" stroke-width="1.2"/></g>`; }
+  function lamp(x, y, on) { return box(x - 0.05, y - 0.05, x + 0.05, y + 0.05, 0, 78, '#8d7aa8') + `<g transform="translate(${f1(P(x, y, 86)[0])},${f1(P(x, y, 86)[1])})"><ellipse class="lampglow streetglow" cy="84" rx="40" ry="18" fill="#fff1c9" opacity="${on ? '.35' : '0'}"/><circle class="lamphalo" cy="2" r="13" fill="#fff3b0"/><path class="lamphead" d="M-8,4 Q0,-12 8,4Z" fill="#fff6c9" stroke="${OUT}" stroke-width="1.2"/></g>`; }
   function tree(x, y, c) { return box(x - 0.12, y - 0.12, x + 0.12, y + 0.12, 0, 58, '#b08a6a') + `<g transform="translate(${f1(P(x, y, 60)[0])},${f1(P(x, y, 60)[1])})"><g class="leafy"><circle cx="-18" cy="-4" r="22" fill="${c}" stroke="${OUT}" stroke-width="1.2"/><circle cx="18" cy="-6" r="22" fill="${c}" stroke="${OUT}" stroke-width="1.2"/><circle cy="-26" r="26" fill="${shade(c, 0.06)}" stroke="${OUT}" stroke-width="1.2"/></g></g>${fallers(x, y, c)}`;
   }
   // a leaf or petal now and then drifts down from the crown

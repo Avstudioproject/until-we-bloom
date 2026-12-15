@@ -1062,7 +1062,15 @@ body.gfx-low #skyfx .sky-clouds{display:none}
 #world.is-night .vehicle .headglow{opacity:.5}
 #world.is-night .vehicle .twin{fill:#fff1c9}
 /* street lights, doors, chimneys and December lights */
-#world .streetglow{opacity:calc(var(--streetlit,0) * .55)}
+#world .streetglow{opacity:var(--streetlit,0)}
+#world.is-night .streetglow{fill:#ffe7a0}
+/* the town glows at night too: lamp heads, light pools and warm windows */
+#world .lamphalo{opacity:calc(var(--streetlit,0) * .75);transition:opacity 1.5s}
+#world.is-night .lamphead{fill:#fff3a6}
+#world .winspill{opacity:0;transition:opacity 1.5s}
+#world.is-night .winspill{opacity:.45}
+#world.is-night .twin{fill:#ffe39a}
+body:not(.gfx-low) #world.is-night .twin{filter:drop-shadow(0 0 3px #ffd27f)}
 #world .bdoor-open{display:none}
 #world .door-open .bdoor-open{display:inline}
 #world .door-open .bdoor-closed{display:none}

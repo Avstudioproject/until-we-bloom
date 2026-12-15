@@ -11,6 +11,9 @@ UWB.net = (() => {
   const peerFns = [], heartFns = [], loveFns = [];
   const tabKey = Math.random().toString(36).slice(2, 10);
   let ch = null, live = false, myKey = null, retryT = null, tries = 0;
+  // Saved-game changes (from the database) arrive on this same private room: the project only allows
+  // private channels for signed-in household members, so a separate public channel would be refused.
+  const dbHooks = [];
   let last = {};                 // my full state
   const peers = new Map();       // key -> {key, presence, updatedAt}
   const MOVE_KEYS = ['x', 'y', 'd', 'm', 'r'];
@@ -55,8 +58,10 @@ UWB.net = (() => {
         emitPeers();
       })
       .on('broadcast', { event: 'heart' }, ({ payload }) => heartFns.forEach(f => f({ data: payload, sameTab: false })))
-      .on('broadcast', { event: 'love' }, ({ payload }) => loveFns.forEach(f => f({ data: payload, sameTab: false })))
-      .subscribe(st => {
+      .on('broadcast', { event: 'love' }, ({ payload }) => loveFns.forEach(f => f({ data: payload, sameTab: false })));
+    dbHooks.forEach(h => h.bind(ch));
+    ch.subscribe(st => {
+        dbHooks.forEach(h => h.status(st));
         if (st === 'SUBSCRIBED') {
           live = true; tries = 0;
           C.setStatus({ room: true });
@@ -111,6 +116,8 @@ UWB.net = (() => {
 
   return {
     start, stop, presence, heart, love, others,
+    // the store's database listeners: bind(channel) adds them, status(st) hears join/drop
+    onDb: h => { dbHooks.push(h); if (ch) start(); },
     live: () => live,
     onPeers: f => { peerFns.push(f); f(list_()); return () => { const i = peerFns.indexOf(f); if (i >= 0) peerFns.splice(i, 1); }; },
     onHeart: f => { heartFns.push(f); return () => { const i = heartFns.indexOf(f); if (i >= 0) heartFns.splice(i, 1); }; },

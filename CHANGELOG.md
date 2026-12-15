@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-15 · Live updates fixed, town lights at night
+- Fixed "Reconnecting…": saved-game changes now arrive on the household's private live room, so furniture, money and the cart update live on both phones
+- Street lamps, windows and light pools glow in town at night
+
 ## 2026-12-15 · Streets, buildings and nature (cinematic expansion, Phase 3 complete)
 - Cars, a bus with its own bus stop, a delivery van and the Petal Post mail van on the roads; they stop for people and take turns at junctions
 - Cyclists in the bike lane

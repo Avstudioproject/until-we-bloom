@@ -120,9 +120,31 @@ UWB.store = (() => {
     })();
     return catching;
   }
+  // Database changes come in on the household's private live room (js/net.js), which the project allows.
+  let hooked = false;
+  function onLiveStatus(st) {
+    if (st === 'SUBSCRIBED') {
+      C().setStatus({ live: true });
+      if (wasLive) catchUp();                          // fill in anything that happened while we were away
+      wasLive = true;
+    } else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') {
+      C().setStatus({ live: false });
+    }
+  }
   function listen() {
+    if (UWB.net && UWB.net.onDb) {
+      if (hooked) return;
+      hooked = true;
+      UWB.net.onDb({
+        bind: ch => ch
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'docs', filter: 'household_id=eq.' + hid }, p => applyDoc(p.new))
+          .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'ledger', filter: 'household_id=eq.' + hid }, p => applyLedger(p.new)),
+        status: onLiveStatus
+      });
+      return;
+    }
     if (chan) { try { sb.removeChannel(chan); } catch (e) { /* gone */ } }
-    chan = sb.channel('db:' + hid)
+    chan = sb.channel('db:' + hid, { config: { private: true } })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'docs', filter: 'household_id=eq.' + hid }, p => applyDoc(p.new))
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'ledger', filter: 'household_id=eq.' + hid }, p => applyLedger(p.new))
       .subscribe(st => {

@@ -375,6 +375,11 @@ How it was tested: automated browser tests in headless Chromium (Playwright) on 
 - When you walk past a neighbour, they look up and wave and greet you by name ("Hello, you two!" when PS is with you), and you wave back. They notice when your outfit has changed since they last saw you, sometimes thank you again for a favour you did them this week, and tell you when it's their birthday (each neighbour has one day a year; chatting with them that day shows hearts)
 - Shopkeepers recognise regulars: from your third visit to a shop, the shopkeeper waves and welcomes you back (visits are counted on each device)
 
+## Fixed (15 December 2026): "Reconnecting…" and live updates, and the town at night
+- The game said "Reconnecting…" all the time, and furniture, the shared balance and the shopping cart didn't update live on the other phone. Cause: Realtime only allows private channels for your household (setup step 6), but saved-game changes listened on a separate public channel, which Supabase refused. They now arrive on the household's private live room, which it allows. No change needed in Supabase
+- The test server now refuses public channels just like your project, so this can't slip through again. With the old code it fails 5 two-player checks; with the fix all 21 pass
+- At night the town now glows like your home: street lamps reach full brightness with a glowing lamp head and a pool of light, and windows glow warm yellow with light spilling onto the pavement (before, street lamps only lit up fully when your house lights were on)
+
 ## Newly implemented (Cinematic expansion, Phase 3 part 2: streets, buildings and nature)
 - New file `js/street.js`: traffic on Bloom Valley's roads
   - Cars drive both ways on Main Street, Garden Avenue and the east road, keep their distance from the car in front, and take turns at junctions
