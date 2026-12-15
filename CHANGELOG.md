@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-15 · Bedtime, scene changes and scene fixes (cinematic expansion, Phase 2 complete)
+- You sink under the covers when getting into bed, and slide out and stretch when you wake
+- The camera eases in toward you before the fade when entering shops, homes and the Bloom Mart
+- Fix: sitting together on the picnic blanket, swing, town benches and café tables no longer hides one of your faces
+- Fix: arriving on a trip, you now stand side by side facing the camera
+
+
 ## 2026-12-15 · Poses, held items, hair and clothing (cinematic expansion, Phase 2 part 2)
 - Arms act out hugs, kisses, cuddles, head pats, cheek squishes, tickles, dancing, flowers, snacks and selfies
 - Holding hands: your hands actually meet, standing and walking

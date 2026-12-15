@@ -1029,3 +1029,8 @@ body.gfx-low #welcome :is(.wpetals i:nth-child(2n),.wbfly.b3){display:none}
 .fp-open #isoHud,.fp-open #martChip,.fp-open #pad,.fp-open #act{visibility:hidden}
 @media (max-width:640px),(max-height:420px){.fp-card{flex-direction:row;gap:8px;padding:8px 12px}.fp-turn{width:96px}.fp-card h3{font-size:18px}.fp-card p{margin:2px 0}.fp-use,.fp-rec,.fp-have{font-size:12px}.fp-sign{min-height:32px;font-size:12px;padding:0 9px}.fp-leave{min-height:34px}.fp-toast{font-size:12px;top:46px}}
 @media (prefers-reduced-motion:reduce){.fp *,.fp{animation:none!important;transition-duration:.01s!important}}
+/* getting into bed: you sink under the covers */
+.tuckin{pointer-events:none;animation:tuckin .6s ease-in both}
+.tuckin .person{transform-box:fill-box;transform-origin:50% 100%;animation:tuckinP .6s ease-in both}
+@keyframes tuckin{to{opacity:0}}
+@keyframes tuckinP{to{transform:translateY(-14px) scale(.92,.7)}}

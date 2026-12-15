@@ -1,6 +1,6 @@
 # Until We Bloom: development checklist
 
-Last updated: 15 December 2026 (Cinematic expansion, Phase 2 part 2: poses, held items, hair and clothing)
+Last updated: 15 December 2026 (Cinematic expansion, Phase 2 complete)
 
 ## Previously completed
 - Isometric dollhouse home: bedroom, living room, kitchen, dining area, porch, backyard
@@ -350,8 +350,17 @@ How it was tested: automated browser tests in headless Chromium (Playwright) on 
 - Bikes: legs pedal in step with how fast you ride, hands on the handlebars
 - Hair sways and trails behind when walking and running, and settles when you stop; skirts swing with each step
 
+## Newly implemented (Cinematic expansion, Phase 2 part 3: bedtime, scene changes and scene fixes)
+- Getting into bed: you sink under the covers instead of vanishing (the bed then shows you asleep, as before)
+- Waking up: you slide out from the edge of the bed and stretch, arms over your head
+- Scene changes (shops, homes, the Bloom Mart): the camera eases in toward you for a moment before the soft fade
+- Fixed: on the park picnic blanket, park swing, town benches and café tables, one of you almost completely covered the other. You now sit with both faces showing (the picnic places moved, bench places are further apart, and you lean apart a little when sharing a seat)
+- Fixed: arriving on a trip (beach, lake, farm, carnival), you had your back to the camera and PS stood straight behind you. You now arrive side by side, facing the camera
+- Kisses and hugs: the extra body lean added in part 2 made heads overlap too much on top of the existing lean, so it was removed for kisses and halved for hugs, and the kiss and hug distances are slightly wider
+- Phase 2 (character animation improvements and interaction fixes) is complete
+
 ## In progress
-- Cinematic expansion Phase 2 part 3: sleeping and waking poses, a scene-by-scene audit of every activity (garden, beach, park, café, dates) for clipping and layering, and the gentle camera zoom before entering an activity
+- Cinematic expansion Phase 3: community and neighbours (next, when you say go)
 
 ## Awaiting dependencies
 - Hygiene from showers and baths: no hygiene stat exists yet, so freshening up is cosmetic
@@ -389,6 +398,12 @@ How it was tested: automated browser tests in headless Chromium (Playwright) on 
 - First-person Bloom Mart: the store sells the 31 products that already exist in the game, so frozen foods and ice cream share one section (ice cream is the only frozen product). Produce is still priced per piece; the scale shows the weight for fun
 - First-person Bloom Mart: turning a product flips between its front and back (not a full 3D turn)
 - First-person Bloom Mart hasn't been tried on a real phone or by two real devices at the same time yet; it was tested in desktop and phone-sized browsers with two players
+
+## Testing results (Cinematic expansion, Phase 2 part 3)
+- Scene audit: screenshots of both of you on the home sofa and table, getting into and out of bed, the park picnic, park swing, a town bench, a café table, and arriving at the beach, lake, farm and carnival. The audit found the covered faces and the trip arrival problem above; both were fixed and screenshotted again
+- New automated test, 13 checks, all pass: both faces show on six shared seats; getting into bed cleans up after itself; waking slides out of bed and stretches, and the stretch ends by itself; the camera eases in and resets on a scene change, and the scene still changes; arriving at the beach and lake side by side facing the camera; no errors
+- The character motion test caught the kiss overlap above; it now measures the distance between heads, not outline edges
+- All earlier tests still pass: character motion (10), live play (8), two players (21), first-person Bloom Mart at desktop and phone size (54)
 
 ## Testing results (Cinematic expansion, Phase 2 part 2)
 - Visual audit: every pose screenshotted on Alex and PS up close (15 poses), plus the real hug, hold hands (standing and walking) and piggyback flows. Raised-arm angles for head pats, dancing, eating and drinking were adjusted after the first audit so hands stop at the head instead of going above it

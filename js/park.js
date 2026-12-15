@@ -7,7 +7,7 @@ UWB.park = (() => {
   const f1 = n => n.toFixed(1);
 
   const SWING = { x0: 1.9, x1: 4.9, y: 42.0, seats: [{ x: 2.8, y: 42.15 }, { x: 4.0, y: 42.15 }], stand: { x: 3.4, y: 43.0 } };
-  const PICNIC = { x0: 8.6, y0: 42.6, x1: 10.8, y1: 44.2, seats: [{ x: 9.2, y: 43.5 }, { x: 10.0, y: 43.7 }], stand: { x: 9.6, y: 44.8 } };
+  const PICNIC = { x0: 8.6, y0: 42.6, x1: 10.8, y1: 44.2, seats: [{ x: 9.3, y: 43.8 }, { x: 10.1, y: 43.2 }], stand: { x: 9.6, y: 44.8 } };
   const ARCH = { x0: 10.2, x1: 12.0, y: 48.7, spot: { x: 11.1, y: 49.6 } };
   const DUCK_SPOT = { x: 10.9, y: 31.55 };
   const FETCH_SPOT = { x: 9.0, y: 46.6 };

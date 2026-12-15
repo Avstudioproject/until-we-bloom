@@ -84,6 +84,11 @@ UWB.anim = (() => {
       case 'dance': return side ? { A: -118 + 20 * o(t * 9), B: -118 } : { A: 118 + 18 * o(t * 9), B: -118 + 18 * o(t * 9) };
       case 'selfie': return { A: side ? -20 : 8, B: side ? -150 : -158, propB: 'phone' };
       case 'hands': return handsArms(v, opts);
+      case 'stretch': { // arms up over the head, then down
+        const c = Math.min(1, (t - k) / 1.3), up = Math.sin(Math.min(1, c * 1.25) * Math.PI);
+        return side ? { A: -175 * up, B: -168 * up } : { A: 165 * up, B: -165 * up };
+      }
+      case 'yawn': return side ? { A: -150, B: -10 } : { A: 140, B: -8 };
       case 'eat': { // spoon to mouth every 2.2 s
         const c = ((t - k) % 2.2) / 2.2, up = c < 0.3 ? c / 0.3 : c < 0.5 ? 1 : c < 0.8 ? 1 - (c - 0.5) / 0.3 : 0;
         const e = up * up * (3 - 2 * up);
@@ -121,7 +126,7 @@ UWB.anim = (() => {
     if (d > 2.6 || reduced) { a.rx = a.x; a.ry = a.y; a.glide = null; return a; }
     if (d > 0.22 && !a.glide && !a.moving) a.glide = { x0: a.rx, y0: a.ry, t0: now };
     if (a.glide) {
-      const g = a.glide, t = Math.min(1, (now - g.t0) / 0.22), e = t * t * (3 - 2 * t);
+      const g = a.glide, t = Math.min(1, (now - g.t0) / (g.dur || 0.22)), e = t * t * (3 - 2 * t);
       a.rx = g.x0 + (a.x - g.x0) * e; a.ry = g.y0 + (a.y - g.y0) * e;
       if (t >= 1) a.glide = null;
       return a;
@@ -130,6 +135,11 @@ UWB.anim = (() => {
     return a;
   }
 
+  // Start drawing the actor at (x, y) and slide to where it really is over `secs` (getting out of bed, a seat...)
+  function glideFrom(a, x, y, secs) {
+    if (reduced) return;
+    a.rx = x; a.ry = y; a.glide = { x0: x, y0: y, t0: clock(), dur: secs || 0.22 };
+  }
   function tick(a, opts) {
     if (!a.body || !a.body.firstChild) return;
     if (a.boundKey !== a.viewKey || !a.parts) bind(a);
@@ -201,7 +211,7 @@ UWB.anim = (() => {
     set(a, 'skirt', P.skirt, `translate(0,-20) skewX(${f(6 * s1 * w + 1.5 * Math.sin(t * 1.3) * idleK(w))}) translate(0,20)`);
     // body: two bobs per cycle while walking, a forward lean when running, weight shifting when standing
     const bob = -(2.2 + 2.6 * run) * w * Math.abs(s1);
-    const lean = (side || three ? (2 + 5 * run) * w : 0) + (side && ['hug', 'kiss', 'steal', 'forehead', 'cuddle', 'slowdance'].includes(pz) ? 5 * a.pw : 0);
+    const lean = (side || three ? (2 + 5 * run) * w : 0) + (side && ['hug', 'cuddle', 'slowdance'].includes(pz) ? 2.5 * a.pw : 0);
     const idle = 1 - w;
     const shiftX = 0.7 * Math.sin(t * 0.8) * idle, shiftR = 0.9 * Math.sin(t * 0.43) * idle;
     set(a, 'bob', P.bob, `translate(${f(shiftX)},${f(bob)}) rotate(${f(lean + shiftR)},0,0)`);
@@ -215,5 +225,5 @@ UWB.anim = (() => {
     const nod = 1.4 * Math.sin(t * 0.37) * idle + 1.2 * Math.sin(ph * 2) * w * 0.5;
     set(a, 'head', P.head, `rotate(${f(nod + a.look)},0,-42)`);
   }
-  return { tick, renderPos, pose, clearPose };
+  return { tick, renderPos, pose, clearPose, glideFrom, reduced: () => reduced };
 })();

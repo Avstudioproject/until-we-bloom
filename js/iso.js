@@ -122,7 +122,7 @@ window.UWB = window.UWB || {};
   let pieces = [], pieceById = {}, staticOrder = [], flowerNodes = [];
   let order = [];
   let keysDown = new Set(), joy = { x: 0, y: 0, on: false };
-  let camX = 0, camY = 0, zoom = 1, zoomT = 1, freeCam = false;
+  let camX = 0, camY = 0, zoom = 1, zoomT = 1, freeCam = false, push = 1, pushT = 1;
   let pointers = new Map(), pinch = null, tapStart = null, resetJoy = () => {};
   let floatIcon = null, ui = {};
   let ball = null, butterflies = [], baking = false;
@@ -150,6 +150,18 @@ window.UWB = window.UWB || {};
   function drawActor(a) {
     const r = UWB.anim ? UWB.anim.renderPos(a, performance.now() / 1000) : a;
     const p = P(r.rx != null ? r.rx : a.x, r.ry != null ? r.ry : a.y, a.z || 0);
+    // two of you on one bench, swing or table: lean apart a little so neither face hides the other
+    let ox = 0;
+    if (a.sitting && home && (a === home.me || a === home.partner)) {
+      const o = a === home.me ? home.partner : home.me;
+      if (o.sitting && o.sitting.kind === a.sitting.kind && o.g.style.display !== 'none') {
+        const dx = p[0] - P(o.x, o.y)[0];
+        if (Math.abs(dx) < 50) ox = (Math.sign(dx) || (a === home.me ? -1 : 1)) * (50 - Math.abs(dx)) / 2;
+      }
+    }
+    a.seatOx = (a.seatOx || 0) + (ox - (a.seatOx || 0)) * 0.25;
+    if (Math.abs(a.seatOx) < 0.05) a.seatOx = 0;
+    p[0] += a.seatOx;
     a.g.setAttribute('transform', `translate(${p[0].toFixed(1)},${p[1].toFixed(1)})`);
     if (a.kind === 'person') {
       const look = lookFor(a.role);
@@ -378,8 +390,9 @@ window.UWB = window.UWB || {};
       camX += (tx - camX) * k; camY += (ty - camY) * k;
     }
     zoom += (zoomT - zoom) * (snap ? 1 : Math.min(1, dt * 8));
+    push += (pushT - push) * (snap ? 1 : Math.min(1, dt * 6));
     const { w, h } = viewSize();
-    const s = baseZoom() * zoom, vw = w / s, vh = h / s;
+    const s = baseZoom() * zoom * push, vw = w / s, vh = h / s;
     const vb = `${(camX - vw / 2).toFixed(1)} ${(camY - vh / 2).toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`;
     if (vb !== lastVB) { lastVB = vb; svg.setAttribute('viewBox', vb); }
     view = { x0: camX - vw / 2, y0: camY - vh / 2, x1: camX + vw / 2, y1: camY + vh / 2 };
@@ -543,7 +556,16 @@ window.UWB = window.UWB || {};
       goSleep(me, uid);
     });
   }
+  // Getting into bed: a soft copy of you slips under the covers while the bed shows you asleep.
+  function tuckIn(a) {
+    if (!a.g || a.g.style.display === 'none' || (UWB.anim && UWB.anim.reduced())) return;
+    const ghost = a.g.cloneNode(true);
+    ghost.removeAttribute('id'); ghost.classList.add('tuckin'); ghost.classList.remove('walking', 'running', 'joy');
+    layer('fx').append(ghost);
+    setTimeout(() => ghost.remove(), 650);
+  }
   function goSleep(a, bedUid) {
+    tuckIn(a);
     standUp(a, true);
     a.bedUid = bedUid || null;
     a.state = 'sleep';
@@ -569,7 +591,14 @@ window.UWB = window.UWB || {};
     const hb = a.bedUid && String(a.bedUid).startsWith('home:') ? UWB.homes.wakeSpot(a.bedUid.slice(5)) : null;
     const inst = !hb && a.bedUid && UWB.build.insts()[a.bedUid];
     const at = hb || (inst ? UWB.build.frontSpot(inst, 0.4) : SPOT.bed);
+    const from = bedPoint();
     a.x = at.x; a.y = at.y;
+    if (UWB.anim) {
+      // climb out from the edge of the bed, then stretch
+      const edge = from ? { x: at.x + (from.x - at.x) * 0.35, y: at.y + (from.y - at.y) * 0.35 } : { x: at.x, y: at.y - 0.8 };
+      UWB.anim.glideFrom(a, edge.x, edge.y, 0.5);
+      UWB.anim.pose(a, 'stretch', 1300);
+    }
     a.bedUid = null;
     if (a === home.me) home.partner.bedUid = null;
     a.view = { v: 'S', flip: 1 };
@@ -593,7 +622,7 @@ window.UWB = window.UWB || {};
   function townSeat(kind) {
     const m = /^town:(\d+)$/.exec(String(kind)); if (!m) return null;
     const b = T.BENCHES[Number(m[1])]; if (!b) return null;
-    return { spots: [{ x: b.x - 0.35, y: b.y + 0.28 }, { x: b.x + 0.35, y: b.y + 0.28 }], stand: { x: b.x, y: b.y + 0.95 }, view: { v: 'S', flip: 1 }, after: 'tBench' + m[1] };
+    return { spots: [{ x: b.x - 0.5, y: b.y + 0.28 }, { x: b.x + 0.5, y: b.y + 0.28 }], stand: { x: b.x, y: b.y + 0.95 }, view: { v: 'S', flip: 1 }, after: 'tBench' + m[1] };
   }
   function sitDown(a, kind, idx) {
     const seat = seatOf(kind);
@@ -1272,10 +1301,15 @@ window.UWB = window.UWB || {};
   // =====================================================================
   // Bloom Mart and cooking
   // =====================================================================
+  // Scene changes: the camera eases in a little toward you, then the soft fade covers the cut.
   function fade(then) {
-    const f = document.createElement('div'); f.className = 'scenefade'; stage.append(f);
-    setTimeout(() => { if (home) then(); }, 260);
-    setTimeout(() => f.remove(), 700);
+    const lead = UWB.anim && UWB.anim.reduced() ? 0 : 200;
+    if (lead) pushT = 1.18;
+    setTimeout(() => {
+      const f = document.createElement('div'); f.className = 'scenefade'; stage.append(f);
+      setTimeout(() => { push = pushT = 1; if (home) then(); }, 260);
+      setTimeout(() => f.remove(), 700);
+    }, lead);
   }
   function teleport(a, p) { a.x = p.x; a.y = p.y; a.path = null; a.moving = false; }
   // The first-person store is its own file, fetched the first time you walk in.
@@ -1562,8 +1596,8 @@ window.UWB = window.UWB || {};
     stage.append(ride);
     setTimeout(() => {
       if (!home) return;
-      teleport(home.me, to); faceTo(home.me, to.x - 3, to.y);
-      if (!home.partnerLive) { const q = home.partner; wakePartnerForPlay(); q.g.style.display = ''; q.napping = false; q.state = 'idle'; teleport(q, { x: to.x - 1.9, y: to.y - 0.2 }); home.npcAwakeUntil = now() + 60000; updateSleepers(); }
+      teleport(home.me, to); home.me.view = { v: 'S', flip: 1 };
+      if (!home.partnerLive) { const q = home.partner; wakePartnerForPlay(); q.g.style.display = ''; q.napping = false; q.state = 'idle'; { const side = [[-0.8, 0.8], [0.8, -0.8], [-1.9, -0.2]].map(([dx, dy]) => ({ x: to.x + dx, y: to.y + dy })).find(c => freeAt(c.x, c.y)) || { x: to.x - 1.9, y: to.y - 0.2 }; teleport(q, side); q.view = { v: 'S', flip: 1 }; } home.npcAwakeUntil = now() + 60000; updateSleepers(); }
       setNav(null); applyCamera(0, true);
       say(d ? `Welcome to ${d.name}! ${d.note}` : 'Home to Bloom Valley. The Petal Express pulls into the station.');
     }, 1300);
@@ -2265,7 +2299,7 @@ window.UWB = window.UWB || {};
       // is purely sideways on screen, 64 px per tile.
       const k = UWB.love.byId[kind] || {};
       // screen distance between you, side by side: heads touch for a kiss or hug, arm's length for the rest
-      const SIDE_GAP = { hug: 46, kiss: 50, steal: 50, forehead: 52, cuddle: 48, slowdance: 54, cheeks: 66, pats: 64, tickle: 64, annoy: 72, dance: 88, flowers: 82, snacks: 82, selfie: 70, carry: 40, piggy: 8 };
+      const SIDE_GAP = { hug: 50, kiss: 54, steal: 54, forehead: 52, cuddle: 48, slowdance: 54, cheeks: 66, pats: 64, tickle: 64, annoy: 72, dance: 88, flowers: 82, snacks: 82, selfie: 70, carry: 40, piggy: 8 };
       const px = SIDE_GAP[kind] || k.gap || 60;
       const side = Math.sign((me.x - me.y) - (q.x - q.y)) || 1;
       const spot = s => ({ x: q.x + s * px / 64, y: q.y - s * px / 64 });
@@ -3002,5 +3036,5 @@ window.UWB = window.UWB || {};
   }
 
   UWB.scenes = Object.assign(UWB.scenes || {}, { home: scene });
-  UWB.isoDebug = { cullInfo: () => ({ bits: groundBits ? groundBits.length : null, off: groundBits ? groundBits.filter(g => g.off).length : 0, view, sample: groundBits ? groundBits.slice(0, 3).map(g => g.b.map(Math.round)) : null }), findPath, freeAt, get home() { return home; }, get grid() { return grid; }, setZoom, get zoom() { return zoomT; }, sortScene, enterStore: () => enterStore() };
+  UWB.isoDebug = { cullInfo: () => ({ bits: groundBits ? groundBits.length : null, off: groundBits ? groundBits.filter(g => g.off).length : 0, view, sample: groundBits ? groundBits.slice(0, 3).map(g => g.b.map(Math.round)) : null }), findPath, freeAt, get home() { return home; }, get grid() { return grid; }, setZoom, get zoom() { return zoomT; }, sortScene, enterStore: () => enterStore(), api: shopApi, sitHere: (k, t) => sitHere(k, t), sitDown: (a, k, i) => sitDown(a, k, i), goSleep: a => goSleep(a), wake: a => wake(a), fade: f => fade(f), get push() { return push; } };
 }
