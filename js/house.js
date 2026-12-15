@@ -493,6 +493,7 @@ UWB.house = (() => {
     for (let y = 11; y < 20; y += 1.5) add(`fx${y}`, 17.9, y, 18.1, Math.min(20, y + 1.5), F.fenceRailY(y, Math.min(20, y + 1.5), 18) + F.fencePost(18, y), { block: true });
     add('fcorner', 17.94, 19.94, 18.06, 20.06, F.fencePost(18, 20), { block: true });
     if (UWB.town) UWB.town.pieces(state).forEach(p => out.push(p));
+    if (UWB.street) UWB.street.pieces(state).forEach(p => out.push(p));
     if (UWB.mart) UWB.mart.pieces(state).forEach(p => out.push(p));
     if (UWB.park) UWB.park.pieces(state).forEach(p => out.push(p));
     if (UWB.trips) UWB.trips.pieces(state).forEach(p => out.push(p));

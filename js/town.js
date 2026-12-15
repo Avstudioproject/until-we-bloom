@@ -98,6 +98,9 @@ UWB.town = (() => {
     STREAM.forEach(w => { s += rect(w.x0, w.y0, w.x1, w.y1, '#b9e0f2', `stroke="${OUT}" stroke-width="1"`); });
     s += rect(5.6, 34.0, 7.4, 35.4, '#b9e0f2');
     s += isoEll(POND.cx, POND.cy, POND.rx, POND.ry, '#b9e0f2', `stroke="${OUT}" stroke-width="1.2"`);
+    // fish gliding under the surface of the pond
+    { const c = P(POND.cx, POND.cy), rr = (POND.rx * 0.55 * 32).toFixed(0);
+      s += `<g transform="translate(${f1(c[0])},${f1(c[1])}) scale(1,.5)"><g class="fishswim">${[0, 1].map(i => `<path transform="rotate(${i * 160}) translate(${rr},0) rotate(90)" d="M0,-7 q5,5 0,12 q-5,-7 0,-12 M0,4 l-4,5 h8z" fill="#ff9f8a" opacity=".55"/>`).join('')}</g></g>`; }
     s += `<g class="ripples">${isoEll(12.2, 33.0, 0.5, 0.3, 'none', 'stroke="#fff" stroke-width="1.4" class="ripple"')}${isoEll(13.2, 33.6, 0.35, 0.2, 'none', 'stroke="#fff" stroke-width="1.2" class="ripple r2"')}</g>`;
     for (let i = 0; i < 130; i++) { const x = 0.6 + ((i * 37) % 140) / 10, y = 28 + ((i * 53) % 232) / 10; if ((y > 33.6 && y < 35.8) || (x > 5.8 && x < 7.2 && y > 35.6) || (y > 39.5 && y < 40.9 && x > 6.8)) continue; const p = P(x, y); s += i % 4 ? `<path class="${i % 3 ? '' : 'sway'}" d="M${f1(p[0] - 3)},${f1(p[1])} l2,-6 l1,6 l2,-5 l1,5" fill="none" stroke="#a6d39a" stroke-width="1.2"/>` : `<g transform="translate(${f1(p[0])},${f1(p[1])})"><circle r="2.4" fill="${['#fff', '#ffd6e3', '#e9dcff'][i % 3]}"/><circle r="1" fill="#ffd27f"/></g>`; }
     // little lawns and flowers along the far blocks
@@ -124,16 +127,33 @@ UWB.town = (() => {
     s += box(b.x0, b.y0, b.x1, b.y1, 0, 16, shade(b.wall, -0.08));
     // windows on both visible sides
     const n = Math.max(1, Math.floor((b.y1 - b.y0) / 1.6));
-    for (let i = 0; i < n; i++) { const y = b.y0 + 0.5 + i * (b.y1 - b.y0 - 1) / n; if (y + 0.9 > b.door.from - 0.2 && y < b.door.to + 0.2) continue; s += windowX(b.x1, y, y + 0.9, 34, 66); }
+    for (let i = 0; i < n; i++) {
+      const y = b.y0 + 0.5 + i * (b.y1 - b.y0 - 1) / n; if (y + 0.9 > b.door.from - 0.2 && y < b.door.to + 0.2) continue;
+      s += windowX(b.x1, y, y + 0.9, 34, 66);
+      // a flower box under the front windows
+      if (b.kind !== 'lot') { s += box(b.x1, y - 0.05, b.x1 + 0.22, y + 0.95, 26, 6, '#e9c39b'); for (let k = 0; k < 3; k++) { const fp = P(b.x1 + 0.12, y + 0.15 + k * 0.33, 34); s += `<circle cx="${f1(fp[0])}" cy="${f1(fp[1])}" r="3" fill="${['#f7a8c4', '#ffd27f', '#c7b3f0'][(i + k) % 3]}" stroke="${OUT}" stroke-width=".8"/>`; } }
+    }
     const m = Math.max(1, Math.floor((b.x1 - b.x0) / 1.8));
     for (let i = 0; i < m; i++) { const x = b.x0 + 0.6 + i * (b.x1 - b.x0 - 1.2) / m; s += windowY(b.y1, x, x + 0.9, 34, 66); }
     // door with a little awning
     const d = b.door;
-    s += poly([pt(b.x1 + 0.01, d.from, 0), pt(b.x1 + 0.01, d.to, 0), pt(b.x1 + 0.01, d.to, 48), pt(b.x1 + 0.01, d.from, 48)], b.kind === 'lot' ? '#e6ddd2' : shade(b.roof, -0.05), `stroke="${OUT}" stroke-width="1.3"`);
-    const k = P(b.x1 + 0.02, d.to - 0.2, 24); s += `<circle cx="${f1(k[0])}" cy="${f1(k[1])}" r="2" fill="#ffd27f"/>`;
+    // the door: closed, and open (when someone comes or goes) with the leaf swung out and the warm inside showing
+    const dcol = b.kind === 'lot' ? '#e6ddd2' : shade(b.roof, -0.05);
+    const k = P(b.x1 + 0.02, d.to - 0.2, 24);
+    s += `<g class="bdoor-closed">${poly([pt(b.x1 + 0.01, d.from, 0), pt(b.x1 + 0.01, d.to, 0), pt(b.x1 + 0.01, d.to, 48), pt(b.x1 + 0.01, d.from, 48)], dcol, `stroke="${OUT}" stroke-width="1.3"`)}<circle cx="${f1(k[0])}" cy="${f1(k[1])}" r="2" fill="#ffd27f"/>${new Date().getMonth() === 11 && b.kind !== 'lot' ? wreath(b.x1 + 0.02, (d.from + d.to) / 2, 34) : ''}</g>`;
+    s += `<g class="bdoor-open">${poly([pt(b.x1 + 0.01, d.from, 0), pt(b.x1 + 0.01, d.to, 0), pt(b.x1 + 0.01, d.to, 48), pt(b.x1 + 0.01, d.from, 48)], '#ffe9c2', `stroke="${OUT}" stroke-width="1.3"`)}${poly([pt(b.x1 + 0.01, d.from, 0), pt(b.x1 + 0.75, d.from + 0.08, 0), pt(b.x1 + 0.75, d.from + 0.08, 48), pt(b.x1 + 0.01, d.from, 48)], dcol, `stroke="${OUT}" stroke-width="1.3"`)}</g>`;
+    if (b.kind === 'shop' && b.status !== 'soon' && b.status !== 'sale') {
+      // OPEN sign beside the door (it glows at night), and a little menu board out front
+      const o = P(b.x1 + 0.02, d.to + 0.45, 40);
+      s += `<g class="opensign" transform="translate(${f1(o[0])},${f1(o[1])}) skewY(-26.57)"><rect x="-13" y="-7" width="26" height="13" rx="3" fill="#fff8f2" stroke="${OUT}" stroke-width="1.1"/><text y="3" text-anchor="middle" font-size="8" font-weight="700" fill="#ff8fa3" font-family="Fredoka,Nunito,sans-serif">OPEN</text></g>`;
+      const a = P(b.x1 + 0.45, d.from - 0.55, 0);
+      s += `<g transform="translate(${f1(a[0])},${f1(a[1])})"><path d="M-7,0 L-4,-22 L4,-22 L7,0" fill="none" stroke="#b08a6a" stroke-width="1.6"/><rect x="-7" y="-24" width="14" height="17" rx="2" fill="#5a4b6e" stroke="${OUT}" stroke-width="1"/><path d="M-4,-19 H4 M-4,-15 H3 M-4,-11 H2" stroke="#fff8f2" stroke-width="1.1"/></g>`;
+    }
     s += poly([pt(b.x1, d.from - 0.25, 56), pt(b.x1, d.to + 0.25, 56), pt(b.x1 + 0.6, d.to + 0.25, 50), pt(b.x1 + 0.6, d.from - 0.25, 50)], b.kind === 'shop' ? '#ffb3c6' : b.roof, `stroke="${OUT}" stroke-width="1.2"`);
     if (b.kind === 'shop') for (let y = d.from - 0.25; y < d.to + 0.2; y += 0.3) s += poly([pt(b.x1, y, 56), pt(b.x1, y + 0.15, 56), pt(b.x1 + 0.6, y + 0.15, 50), pt(b.x1 + 0.6, y, 50)], '#fff', 'stroke-opacity="0"');
     s += roofX(b);
+    if (b.kind === 'home') s += chimney(b);
+    if (new Date().getMonth() === 11 && b.kind !== 'lot') s += fairyLights(b);
     if (b.sign) {
       const p = P(b.x1 + 0.05, (d.from + d.to) / 2, b.h - 8);
       const w = b.sign.length * 7.2 + 18;
@@ -143,6 +163,22 @@ UWB.town = (() => {
     if (b.status === 'sale') { const p = P(b.x1 + 0.7, d.to + 0.8, 0); s += `<g transform="translate(${f1(p[0])},${f1(p[1])})"><path d="M0,0 V-26" stroke="#b08a6a" stroke-width="2.4"/><rect x="-22" y="-46" width="44" height="22" rx="4" fill="#fff" stroke="#e46a86" stroke-width="2"/><text y="-31" text-anchor="middle" font-size="9" font-weight="800" fill="#e46a86" font-family="Fredoka,Nunito,sans-serif">FOR SALE</text></g>`; }
     if (b.kind === 'home') { const p = P(b.x1 + 0.9, d.to + 0.6, 0); s += `<g transform="translate(${f1(p[0])},${f1(p[1])})"><path d="M0,0 V-22" stroke="#b08a6a" stroke-width="2.4"/><rect x="-7" y="-32" width="14" height="10" rx="4" fill="${b.roof}" stroke="${OUT}" stroke-width="1.2"/></g>`; }
     return s;
+  }
+  // a brick chimney on the far slope, with smoke curling up
+  function chimney(b) {
+    const mx = (b.x0 + b.x1) / 2, cx = (mx + b.x1) / 2, cy = b.y0 + 0.9, z = b.h + 22;   // on the slope facing the street
+    let s = box(cx - 0.3, cy - 0.3, cx + 0.3, cy + 0.3, z - 10, 34, '#d9a08a', { top: '#b9806a' });
+    const p = P(cx, cy, z + 26);
+    s += `<g class="smoke" transform="translate(${f1(p[0])},${f1(p[1])})"><circle r="6" fill="#f3eef6"/><circle r="7" fill="#f3eef6"/><circle r="8" fill="#f3eef6"/></g>`;
+    return s;
+  }
+  // December: a wreath on the door and fairy lights along the front eave
+  function wreath(x, y, z) { const p = P(x, y, z); return `<g transform="translate(${f1(p[0])},${f1(p[1])})"><circle r="7" fill="none" stroke="#8fcfa5" stroke-width="4"/><circle r="7" fill="none" stroke="${OUT}" stroke-width=".8" stroke-dasharray="2 3"/><path d="M-3,6 l3,-3 l3,3" fill="#ff8fa3"/></g>`; }
+  function fairyLights(b) {
+    let s = '';
+    const cols = ['#ffd27f', '#ff8fa3', '#bfdcf2', '#a8d5a2'];
+    for (let y = b.y0 + 0.2, i = 0; y < b.y1; y += 0.42, i++) { const sag = Math.sin((y - b.y0) * 2.4) * 2; const p = P(b.x1 + 0.27, y, b.h - 2 + sag); s += `<circle class="twinkle fl" style="animation-delay:${(-i * 0.37).toFixed(2)}s" cx="${f1(p[0])}" cy="${f1(p[1])}" r="2.4" fill="${cols[i % 4]}"/>`; }
+    return `<g class="fairy">${s}</g>`;
   }
   function fountain() {
     const { x, y, r } = FOUNTAIN;
@@ -155,7 +191,13 @@ UWB.town = (() => {
     return s;
   }
   function lamp(x, y, on) { return box(x - 0.05, y - 0.05, x + 0.05, y + 0.05, 0, 78, '#8d7aa8') + `<g transform="translate(${f1(P(x, y, 86)[0])},${f1(P(x, y, 86)[1])})"><ellipse class="lampglow streetglow" cy="84" rx="40" ry="18" fill="#fff1c9" opacity="${on ? '.35' : '0'}"/><path d="M-8,4 Q0,-12 8,4Z" fill="#fff6c9" stroke="${OUT}" stroke-width="1.2"/></g>`; }
-  function tree(x, y, c) { return box(x - 0.12, y - 0.12, x + 0.12, y + 0.12, 0, 58, '#b08a6a') + `<g transform="translate(${f1(P(x, y, 60)[0])},${f1(P(x, y, 60)[1])})"><g class="leafy"><circle cx="-18" cy="-4" r="22" fill="${c}" stroke="${OUT}" stroke-width="1.2"/><circle cx="18" cy="-6" r="22" fill="${c}" stroke="${OUT}" stroke-width="1.2"/><circle cy="-26" r="26" fill="${shade(c, 0.06)}" stroke="${OUT}" stroke-width="1.2"/></g></g>`; }
+  function tree(x, y, c) { return box(x - 0.12, y - 0.12, x + 0.12, y + 0.12, 0, 58, '#b08a6a') + `<g transform="translate(${f1(P(x, y, 60)[0])},${f1(P(x, y, 60)[1])})"><g class="leafy"><circle cx="-18" cy="-4" r="22" fill="${c}" stroke="${OUT}" stroke-width="1.2"/><circle cx="18" cy="-6" r="22" fill="${c}" stroke="${OUT}" stroke-width="1.2"/><circle cy="-26" r="26" fill="${shade(c, 0.06)}" stroke="${OUT}" stroke-width="1.2"/></g></g>${fallers(x, y, c)}`;
+  }
+  // a leaf or petal now and then drifts down from the crown
+  function fallers(x, y, c) {
+    const pink = c === '#f9c6d8', col = pink ? '#ffc6d6' : '#bfe3a8', seed = Math.round((x * 7 + y * 13) * 10) % 9;
+    return `<g class="tfall">${[0, 1].map(i => `<path style="animation-delay:${(-(seed + i * 4.5)).toFixed(1)}s" d="M${-14 + i * 24},-10 q4,-5 8,0 q-4,5 -8,0Z" fill="${col}" stroke="${shade(col, -0.25)}" stroke-width=".7"/>`).join('')}</g>`;
+  }
   function bench(x, y) { let s = ''; [[x - 0.7, y + 0.05], [x + 0.6, y + 0.05]].forEach(([a, b]) => { s += box(a, b, a + 0.1, b + 0.4, 0, 18, '#b08a6a'); }); s += box(x - 0.75, y, x + 0.75, y + 0.5, 18, 5, '#e9c39b') + box(x - 0.75, y, x + 0.75, y + 0.08, 23, 22, '#e9c39b'); return s; }
   function fenceY(y, x0, x1) { let s = ''; for (let x = x0; x < x1 - 0.01; x += 0.75) s += box(x, y - 0.05, x + 0.08, y + 0.05, 0, 30, '#fffaf4'); s += box(x0, y - 0.04, x1, y + 0.04, 12, 4, '#fffaf4') + box(x0, y - 0.04, x1, y + 0.04, 22, 4, '#fffaf4'); return s; }
   function fenceX(x, y0, y1) { let s = ''; for (let y = y0; y < y1 - 0.01; y += 0.75) s += box(x - 0.05, y, x + 0.05, y + 0.08, 0, 30, '#fffaf4'); s += box(x - 0.04, y0, x + 0.04, y1, 12, 4, '#fffaf4') + box(x - 0.04, y0, x + 0.04, y1, 22, 4, '#fffaf4'); return s; }

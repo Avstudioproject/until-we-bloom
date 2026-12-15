@@ -1057,3 +1057,32 @@ body.sky-out #world .weather-rain,body.sky-out #world .weather-petals{display:no
 @keyframes ripple{0%{transform:scale(.2);opacity:.9}100%{transform:scale(1.6);opacity:0}}
 body.gfx-low #skyfx .sky-clouds{display:none}
 @media (prefers-reduced-motion:reduce){#puddles .ripple{animation:none;opacity:.4}}
+/* ---------- traffic (js/street.js) ---------- */
+#world .vehicle .headglow{transition:opacity 1.5s}
+#world.is-night .vehicle .headglow{opacity:.5}
+#world.is-night .vehicle .twin{fill:#fff1c9}
+/* street lights, doors, chimneys and December lights */
+#world .streetglow{opacity:calc(var(--streetlit,0) * .55)}
+#world .bdoor-open{display:none}
+#world .door-open .bdoor-open{display:inline}
+#world .door-open .bdoor-closed{display:none}
+#world.is-night .opensign rect{fill:#fff1c9}
+#world.is-night .opensign text{fill:#ff5f86}
+#world .smoke circle{transform-box:fill-box;transform-origin:50% 50%;animation:smoke 4.5s ease-out infinite;opacity:0}
+#world .smoke circle:nth-child(2){animation-delay:-1.5s}
+#world .smoke circle:nth-child(3){animation-delay:-3s}
+@keyframes smoke{0%{transform:translate(0,0) scale(.5);opacity:0}15%{opacity:.85}100%{transform:translate(14px,-46px) scale(1.8);opacity:0}}
+#world .fairy .fl{opacity:.75}
+#world.is-night .fairy .fl{opacity:1;filter:drop-shadow(0 0 2px #fff3a6)}
+body.gfx-low #world .smoke circle{animation:none;opacity:.5}
+@media (prefers-reduced-motion:reduce){#world .smoke circle{animation:none;opacity:.5}}
+/* falling leaves and petals, fish in the pond, wind on stormy days */
+#world .tfall path{transform-box:fill-box;transform-origin:50% 50%;animation:tfall 9s linear infinite;opacity:0}
+@keyframes tfall{0%{transform:translate(0,0) rotate(0);opacity:0}6%{opacity:.95}70%{opacity:.9}100%{transform:translate(18px,70px) rotate(260deg);opacity:0}}
+#world .fishswim{animation:fishswim 22s linear infinite}
+@keyframes fishswim{to{transform:rotate(360deg)}}
+body.windy #world .leafy{animation-duration:1.5s}
+body.windy #world .tfall path{animation-duration:5s}
+body.gfx-low #world :is(.tfall path,.fishswim){animation:none!important}
+body.gfx-low #world .tfall{display:none}
+@media (prefers-reduced-motion:reduce){#world :is(.tfall path,.fishswim){animation:none}#world .tfall{display:none}}

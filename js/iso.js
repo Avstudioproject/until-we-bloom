@@ -138,7 +138,15 @@ window.UWB = window.UWB || {};
     a.shadow.innerHTML = `<ellipse rx="${kind === 'dog' ? 15 : 20}" ry="${kind === 'dog' ? 6.5 : 8.5}" fill="#5b4a6e" opacity=".17"/>`;
     return a;
   }
+  // Visitors riding through town on their bikes (not neighbours: they just pass by).
+  const CYC_LOOKS = [
+    { skin: '#f6d2bd', hair: '#6b4a3a', hairStyle: 'short', top: '#ffd27f', bottom: '#4b5a92', bottomStyle: 'pants', shoes: '#ffffff' },
+    { skin: '#e9bf9e', hair: '#2a2230', hairStyle: 'long', top: '#a8d5a2', bottom: '#fff3dc', bottomStyle: 'skirt', shoes: '#ffffff' },
+    { skin: '#fde0cf', hair: '#c46a4a', hairStyle: 'curly', top: '#bfdcf2', bottom: '#6b5878', bottomStyle: 'pants', shoes: '#ffffff', acc: 'cap', accColor: '#ff8fa3' },
+    { skin: '#d9a98a', hair: '#3a2e2a', hairStyle: 'crop', top: '#f9c6d8', bottom: '#4b5a92', bottomStyle: 'pants', shoes: '#ffffff' }
+  ];
   function lookFor(role) {
+    if (String(role).startsWith('cyc:')) return CYC_LOOKS[Number(role.slice(4)) % CYC_LOOKS.length];
     if (String(role).startsWith('npc:')) { const n = T.NPCS.find(x => 'npc:' + x.id === role); return n ? n.look : C.look.you; }
     const outfits = (C.outfits && C.outfits[role]) || [{}];
     const i = home && home.outfit ? home.outfit[role] || 0 : 0;
@@ -207,6 +215,8 @@ window.UWB = window.UWB || {};
   }
   function stepOnce(a, dx, dy) {
     const nx = a.x + dx, ny = a.y + dy;
+    // you and PS can't walk into a car (but can always step away from one)
+    if (UWB.street && home && (a === home.me || a === home.partner)) { const v = UWB.street.hit(nx, ny); if (v && !UWB.street.hit(a.x, a.y)) { a.yieldT = now(); a.yieldTo = v.id; return false; } }
     if (freeAt(nx, ny)) { a.x = nx; a.y = ny; return true; }
     if (dx && freeAt(nx, a.y)) { a.x = nx; return true; }
     if (dy && freeAt(a.x, ny)) { a.y = ny; return true; }
@@ -229,6 +239,8 @@ window.UWB = window.UWB || {};
       if (!a.path.length) { a.path = null; const f = a.onArrive; a.onArrive = null; a.moving = false; if (f) f(); return false; }
     } else {
       const ox = a.x, oy = a.y;
+      // give way to a car or the bus in front of you, then carry on once it has gone
+      if (UWB.street && a.kind === 'person') { const v = UWB.street.hit(a.x + dx / d * s, a.y + dy / d * s); if (v && !UWB.street.hit(a.x, a.y)) { a.yieldT = now(); a.yieldTo = v.id; a.moving = false; return true; } }
       if (!stepActor(a, dx / d * s, dy / d * s)) { a.x += dx / d * s; a.y += dy / d * s; }
       const pa = P(ox, oy), pb = P(a.x, a.y);
       if (a.kind === 'dog') { if (Math.abs(pb[0] - pa[0]) > 0.05) a.view = { v: 'E', flip: Math.sign(pb[0] - pa[0]) }; }
@@ -334,7 +346,8 @@ window.UWB = window.UWB || {};
   }
   let sortedStatic = null;
   function sortScene() {
-    const dyn = [home.me, home.partner, ...home.dogs, ...(home.npcs || []), ...(home.npcPets || [])].filter(a => a.g.style.display !== 'none').map(a => a.node);
+    const dyn = [home.me, home.partner, ...home.dogs, ...(home.npcs || []), ...(home.npcPets || []), ...(home.cyclists || [])].filter(a => a.g.style.display !== 'none').map(a => a.node);
+    if (UWB.street) UWB.street.nodes().forEach(n => dyn.push(n));
     if (ball) dyn.push(ball.node);
     dyn.sort((a, b) => depth(a) - depth(b));
     const list = staticOrder.slice();
@@ -1084,6 +1097,7 @@ window.UWB = window.UWB || {};
   function townActs() {
     const out = [];
     T.BENCHES.forEach((b, i) => out.push({ id: 'tbench' + i, at: { x: b.x, y: b.y + 0.95 }, r: 1.2, icon: 'heart', label: 'Sit on the bench', run: () => sitHere('town:' + i, true) }));
+    if (UWB.street) { const b = UWB.street.BUS_STOP; out.push({ id: 'busstop', at: { x: 26.2, y: b.y }, r: 1.3, icon: 'heart', label: 'Bus stop', run: () => { faceTo(home.me, b.x, b.y); say('The Bloom Bus stops here every minute or two on its way up Main Street. Trips out of town leave from the train station.'); } }); }
     out.push({ id: 'fountain', at: { x: T.FOUNTAIN.x, y: T.FOUNTAIN.y + T.FOUNTAIN.r + 0.6 }, r: 1.2, icon: 'coin', label: 'Toss a coin and make a wish', run: wishFountain });
     out.push({ id: 'mailgate', at: { x: 20.4, y: 5.2 }, r: 1.0, icon: 'mail', label: unread() ? `Mailbox · ${unread()} new` : 'Mailbox', run: openMail });
     T.BUILDINGS.forEach(b => {
@@ -1117,7 +1131,49 @@ window.UWB = window.UWB || {};
       home.npcPets = [d];
     } else home.npcPets = [];
   }
-  function npcHide(a) { standUp(a, true); a.bags = false; a.cup = false; a.inside = true; a.path = null; a.moving = false; a.g.style.display = 'none'; }
+  // ---------- traffic and cyclists ----------
+  function startTraffic() {
+    home.cyclists = []; home.cycT = 6;
+    if (!UWB.street) return;
+    UWB.street.start({
+      layer: () => layer('actors'),
+      lowGfx: () => UWB.gfx && UWB.gfx.level() === 'low',
+      people: () => [home.me, home.partner, ...home.dogs, ...(home.npcs || []), ...(home.npcPets || []), ...(home.cyclists || [])].filter(a => a.g.style.display !== 'none' && !a.inside),
+      onStop: (v, what) => {
+        const p = P(v.x, v.y, 30);
+        if (what === 'mail') { sparkles(p[0], p[1]); }
+        if (what === 'mart') { const g = el(layer('fx'), `<g class="lv-popbig" transform="translate(${p[0].toFixed(1)},${(p[1] - 10).toFixed(1)})"><rect x="-9" y="-9" width="18" height="14" rx="2" fill="#e9c39b" stroke="#6b5878" stroke-width="1.3"/><path d="M-9,-4 H9" stroke="#c99a6a" stroke-width="1.4"/></g>`); setTimeout(() => g.remove(), 1600); }
+        if (what === 'bus' && dist(home.me, v) < 9) bubble(home.me, 'Ding ding!', 1100);
+      }
+    });
+  }
+  // Cyclists ride along the bike lane on Garden Avenue, and the cars stop for them at the junctions.
+  function updateTraffic(dt) {
+    if (UWB.street) UWB.street.update(dt);
+    home.cycT -= dt;
+    const low = UWB.gfx && UWB.gfx.level() === 'low';
+    if (home.cycT <= 0 && home.cyclists.length < (low ? 1 : 2) && T.slotNow() !== 'night') {
+      home.cycT = 18 + Math.random() * 20;
+      const a = makeActor('person'), dir = Math.random() < 0.5 ? 1 : -1;
+      a.role = 'cyc:' + Math.floor(Math.random() * 4); a.g.classList.add('npc');
+      a.bike = ['pink', 'blue'][Math.floor(Math.random() * 2)]; a.dir = dir; a.inside = false;
+      a.x = dir > 0 ? -1 : 45; a.y = 27.15; a.moving = true;
+      faceTo(a, a.x + dir, a.y);
+      home.cyclists.push(a);
+    } else if (home.cycT <= 0) home.cycT = 5;
+    home.cyclists = home.cyclists.filter(a => {
+      // slow down behind people walking in the lane
+      const ahead = [home.me, home.partner, ...(home.npcs || [])].some(o => o !== a && o.g.style.display !== 'none' && !o.inside && Math.abs(o.y - a.y) < 0.6 && (o.x - a.x) * a.dir > 0 && (o.x - a.x) * a.dir < 1.4);
+      // and wait at the crossing while a car or the bus goes by
+      const car = UWB.street && (UWB.street.hit(a.x + a.dir * 0.7, a.y, 0.35) || UWB.street.hit(a.x + a.dir * 1.4, a.y, 0.35));
+      if (car && !UWB.street.hit(a.x, a.y, 0.05)) { a.yieldT = now(); a.yieldTo = car.id; }
+      a.v = (a.v || 2.6) + ((ahead || (car && !UWB.street.hit(a.x, a.y, 0.05)) ? 0 : 2.6) - (a.v || 2.6)) * Math.min(1, dt * (ahead || car ? 10 : 4));
+      a.x += a.v * dt * a.dir; a.moving = a.v > 0.2;
+      if (a.x < -2 || a.x > 46) { a.g.remove(); return false; }
+      return true;
+    });
+  }
+  function npcHide(a) { leaveQueue(a); standUp(a, true); a.bags = false; a.cup = false; a.inside = true; a.path = null; a.moving = false; a.g.style.display = 'none'; }
   function npcShow(a) { if (!a.inside) return; a.inside = false; a.g.style.display = ''; }
   function npcNext(a) {
     const plan = a.npc.day[a.slot] || [];
@@ -1163,9 +1219,65 @@ window.UWB = window.UWB || {};
         for (let i = 0; i < n; i++) if (!used.includes(k + '#' + i)) { sitDown(a, k, i); if (UWB.anim) UWB.anim.pose(a, id === 'cafe' ? 'drink' : 'eat', a.wait * 1000); return true; }
       }
     }
-    if (id === 'cafe') { a.cup = true; return true; }
-    if (RETAIL.includes(id) && Math.random() < 0.8) { a.bags = true; return true; }
+    if (id === 'cafe') { if (!joinQueue(a, id, 'cup')) a.cup = true; return true; }
+    if (RETAIL.includes(id) && Math.random() < 0.8) { if (!joinQueue(a, id, 'bags')) a.bags = true; return true; }
     return false;
+  }
+  // ---- waiting in line at the counter ----
+  // The line runs back from the counter; the person at the front is served, then everyone shuffles up.
+  // The line starts where you stand to order and runs back along whichever side has room for three people,
+  // everyone facing the counter.
+  function counterOf(id) {
+    home.counters = home.counters || {};
+    if (id in home.counters) return home.counters[id];
+    let at = null, R = null;
+    if (id === 'mart') { at = M.CHECKOUT; R = M.R; }
+    else { const sh = UWB.shops.SHOPS[id]; if (sh && !sh.noCounter) { at = sh.COUNTER; R = sh.R; } }
+    let c = null;
+    if (at) {
+      const bar = R && pieces.find(p => p.tap === 'shop:counter' && p.x0 >= R.x0 - 0.5 && p.x1 <= R.x1 + 0.5 && p.y0 >= R.y0 - 0.5 && p.y1 <= R.y1 + 0.5);
+      const fx = bar ? Math.max(bar.x0, Math.min(bar.x1, at.x)) : at.x, fy = bar ? Math.max(bar.y0, Math.min(bar.y1, at.y)) : at.y - 1;
+      const dirs = [[-1, 0], [0, 1], [1, 0], [0, -1]].filter(([dx, dy]) => [1, 2, 3].every(k => freeAt(at.x + dx * k * 0.8, at.y + dy * k * 0.8)));
+      const [dx, dy] = dirs[0] || [-1, 0];
+      c = { x: at.x, y: at.y, dx, dy, fx, fy };
+    }
+    return (home.counters[id] = c);
+  }
+  function queueSpot(id, i) { const c = counterOf(id); return { x: c.x + c.dx * i * 0.8, y: c.y + c.dy * i * 0.8 }; }
+  function joinQueue(a, id, reward) {
+    const c = counterOf(id); if (!c) return false;
+    home.queues = home.queues || {};
+    const q = home.queues[id] = (home.queues[id] || []).filter(o => o.queue && o.queue.id === id);
+    const sp = queueSpot(id, q.length);
+    if (q.length >= 4 || !freeAt(sp.x, sp.y)) return false;
+    q.push(a); a.queue = { id, reward, t: 0 };
+    a.wait = Math.max(a.wait, 4 + q.length * 4);   // stay long enough to be served
+    toQueueSpot(a);
+    return true;
+  }
+  function toQueueSpot(a) {
+    const q = home.queues[a.queue.id], i = q.indexOf(a), sp = queueSpot(a.queue.id, i), c = counterOf(a.queue.id);
+    const face = () => faceTo(a, c.fx, c.fy);
+    if (Math.hypot(a.x - sp.x, a.y - sp.y) < 0.05) { face(); return; }
+    if (!walkTo(a, sp.x, sp.y, face)) { a.x = sp.x; a.y = sp.y; face(); }
+  }
+  function leaveQueue(a) {
+    if (!a.queue || !home.queues) { a.queue = null; return; }
+    const q = home.queues[a.queue.id] || [], i = q.indexOf(a);
+    a.queue = null;
+    if (i >= 0) { q.splice(i, 1); q.slice(i).forEach(o => { if (!o.path) toQueueSpot(o); }); }
+  }
+  function updateQueues(dt) {
+    Object.values(home.queues || {}).forEach(q => {
+      const a = q[0]; if (!a || a.path) return;
+      a.queue.t += dt;
+      if (a.queue.t > 3.2) {
+        a[a.queue.reward] = true; bubble(a, ['Thank you!', 'Thanks so much!', 'Have a lovely day!'][Math.floor(Math.random() * 3)], 1300);
+        const id = a.queue.id; leaveQueue(a); a.servedAt = now(); a.wait = 0.6;
+        // step away from the counter towards the door so the next person can come up
+        const d = doorsOf(id).in; walkTo(a, d.x, d.y);
+      }
+    });
   }
   // ---- neighbours notice each other, and you ----
   const TALK = {
@@ -1211,7 +1323,7 @@ window.UWB = window.UWB || {};
     }
     // two neighbours who bump into each other stop for a chat
     pairT -= dt; if (pairT > 0) return; pairT = 1;
-    const idle = list.filter(o => !o.sitting && o.task && o.task.act === 'look' && !(o.talkUntil > now()) && !(o.chatting > now()) && (o.pairAt || 0) < now());
+    const idle = list.filter(o => !o.sitting && !o.queue && !(o.servedAt > now() - 8000) && !areaOf(o) && o.task && o.task.act === 'look' && !(o.talkUntil > now()) && !(o.chatting > now()) && (o.pairAt || 0) < now());
     for (let i = 0; i < idle.length; i++) for (let j = i + 1; j < idle.length; j++) {
       const a = idle[i], b = idle[j];
       if (dist(a, b) > 2.6) continue;
@@ -1230,7 +1342,7 @@ window.UWB = window.UWB || {};
     if (!home.npcs) return;
     const slot = T.slotNow();
     home.npcs.forEach(a => {
-      if (a.slot !== slot) { a.slot = slot; a.step = -1; a.wait = 0; a.task = null; if (a.sitting) standUp(a, true); }
+      if (a.slot !== slot) { leaveQueue(a); a.slot = slot; a.step = -1; a.wait = 0; a.task = null; if (a.sitting) standUp(a, true); }
       if (a.path) { followPath(a, dt, WALK * 0.75); return; }
       if (slot === 'night') {
         if (!a.inside && !a.goingHome) { a.goingHome = true; const h = T.homeOf(a.npc); if (!walkTo(a, h.x, h.y, () => { a.goingHome = false; npcHide(a); })) { a.goingHome = false; npcHide(a); } }
@@ -1239,8 +1351,10 @@ window.UWB = window.UWB || {};
       if (a.chatting && a.chatting > now()) return;
       if (a.talkUntil && a.talkUntil > now()) return;
       a.wait -= dt;
+      if (a.queue) { if (a.wait < 1) a.wait = 1; return; }   // never walk out of the line before being served
       if (a.wait <= 0) { if (a.sitting) standUp(a, true); npcNext(a); }
     });
+    updateQueues(dt);
     npcSocial(dt);
     // Biscuit trots after Mr. Bramble
     (home.npcPets || []).forEach(d => {
@@ -1280,6 +1394,20 @@ window.UWB = window.UWB || {};
     if (near !== !!st.gateOpen) { st.gateOpen = near; refreshPiece('tGate'); }
     const lit = nightAmount() > 0.45;
     if (lit !== !!st.streetLights) { st.streetLights = lit; T.LAMPS.forEach((_, i) => refreshPiece('tLamp' + i)); }
+    // street lights brighten little by little as the sun goes down
+    const glow = Math.max(0, Math.min(1, (nightAmount() - 0.12) / 0.6)).toFixed(2);
+    if (glow !== home.lampGlow) { home.lampGlow = glow; svg.style.setProperty('--streetlit', glow); }
+    // shop and house doors swing open as someone comes or goes
+    home.doorT = (home.doorT || 0) - 1;
+    if (home.doorT <= 0) {
+      home.doorT = 8;
+      const people = [home.me, home.partner, ...(home.npcs || [])].filter(a => a.g.style.display !== 'none');
+      T.BUILDINGS.forEach(b => {
+        const pc = pieceById['tB-' + b.id]; if (!pc || !pc.el) return;
+        const d = T.doorSpot(b), open = people.some(a => Math.abs(a.x - d.x) < 1.3 && Math.abs(a.y - d.y) < 1.0);
+        if (open !== !!pc.doorOpen) { pc.doorOpen = open; pc.el.classList.toggle('door-open', open); }
+      });
+    }
   }
 
   // ---------- navigation ----------
@@ -2864,6 +2992,7 @@ window.UWB = window.UWB || {};
       makeButterflies();
       birds = []; birdT = 4;
       makeNpcs(); home.nav = null;
+      startTraffic();
       UWB.shops.start();
       makeDucks(); home.pupDocs = {}; home.photos = []; home.leashEl = null; st.picked = [];
       UWB.florist.start(shopApi);
@@ -2993,6 +3122,7 @@ window.UWB = window.UWB || {};
       svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
       keysDown.clear(); pointers.clear(); order = []; ball = null; butterflies = [];
       if (UWB.sky) UWB.sky.unmount(); document.body.classList.remove('sky-out');
+      if (UWB.street) UWB.street.stop(); (home.cyclists || []).forEach(a => a.g.remove()); home.cyclists = [];
       home = null;
     },
 
@@ -3081,6 +3211,7 @@ window.UWB = window.UWB || {};
       updateButterflies(this.t);
       updateBirds(dt);
       updateNpcs(dt);
+      updateTraffic(dt);
       if (me.cart && me._flip !== me.view.flip) { me._flip = me.view.flip; drawCarry(); }
       if (me.bags && T.inProperty(me.x, me.y)) { me.bags = false; drawCarry(); say('Groceries put away in the fridge and pantry.'); }
       updateTownState();
@@ -3098,7 +3229,7 @@ window.UWB = window.UWB || {};
 
       drawActor(me);
       if (q.g.style.display !== 'none') drawActor(q);
-      (home.npcs || []).concat(home.npcPets || []).forEach(a => { if (a.g.style.display !== 'none') drawActor(a); });
+      (home.npcs || []).concat(home.npcPets || [], home.cyclists || []).forEach(a => { if (a.g.style.display !== 'none') drawActor(a); });
       sortScene();
       applyCamera(dt);
 
@@ -3145,5 +3276,5 @@ window.UWB = window.UWB || {};
   }
 
   UWB.scenes = Object.assign(UWB.scenes || {}, { home: scene });
-  UWB.isoDebug = { cullInfo: () => ({ bits: groundBits ? groundBits.length : null, off: groundBits ? groundBits.filter(g => g.off).length : 0, view, sample: groundBits ? groundBits.slice(0, 3).map(g => g.b.map(Math.round)) : null }), findPath, freeAt, get home() { return home; }, get grid() { return grid; }, setZoom, get zoom() { return zoomT; }, sortScene, enterStore: () => enterStore(), api: shopApi, sitHere: (k, t) => sitHere(k, t), sitDown: (a, k, i) => sitDown(a, k, i), goSleep: a => goSleep(a), wake: a => wake(a), fade: f => fade(f), get push() { return push; }, setWeather: w => { home.weather = w; makePuddles(); } };
+  UWB.isoDebug = { cullInfo: () => ({ bits: groundBits ? groundBits.length : null, off: groundBits ? groundBits.filter(g => g.off).length : 0, view, sample: groundBits ? groundBits.slice(0, 3).map(g => g.b.map(Math.round)) : null }), findPath, freeAt, joinQueue, queueSpot, get home() { return home; }, get grid() { return grid; }, setZoom, get zoom() { return zoomT; }, sortScene, enterStore: () => enterStore(), api: shopApi, sitHere: (k, t) => sitHere(k, t), sitDown: (a, k, i) => sitDown(a, k, i), goSleep: a => goSleep(a), wake: a => wake(a), fade: f => fade(f), get push() { return push; }, setWeather: w => { home.weather = w; makePuddles(); } };
 }

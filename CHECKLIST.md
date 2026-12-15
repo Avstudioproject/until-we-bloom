@@ -1,6 +1,6 @@
 # Until We Bloom: development checklist
 
-Last updated: 15 December 2026 (Cinematic expansion, Phase 3 part 1: weather, light and neighbour life)
+Last updated: 15 December 2026 (Cinematic expansion, Phase 3 complete: streets, buildings and nature)
 
 ## Previously completed
 - Isometric dollhouse home: bedroom, living room, kitchen, dining area, porch, backyard
@@ -375,8 +375,24 @@ How it was tested: automated browser tests in headless Chromium (Playwright) on 
 - When you walk past a neighbour, they look up and wave and greet you by name ("Hello, you two!" when PS is with you), and you wave back. They notice when your outfit has changed since they last saw you, sometimes thank you again for a favour you did them this week, and tell you when it's their birthday (each neighbour has one day a year; chatting with them that day shows hearts)
 - Shopkeepers recognise regulars: from your third visit to a shop, the shopkeeper waves and welcomes you back (visits are counted on each device)
 
+## Newly implemented (Cinematic expansion, Phase 3 part 2: streets, buildings and nature)
+- New file `js/street.js`: traffic on Bloom Valley's roads
+  - Cars drive both ways on Main Street, Garden Avenue and the east road, keep their distance from the car in front, and take turns at junctions
+  - Cars and buses stop for anyone in the road (you, PS, neighbours, pets, cyclists) and drive on once the way is clear; you can't walk into a car, you wait for it to pass
+  - The Bloom Bus runs up Main Street every minute or two and stops at the new bus stop shelter (tap it to read about it)
+  - A delivery van stops outside Bloom Mart to drop off a box, and the pink Petal Post mail van stops by your gate
+  - Headlights glow at night; fewer cars on low graphics
+- Cyclists ride along the bike lane on Garden Avenue and slow down behind anyone walking in it
+- Street lights now brighten little by little through the evening instead of switching on all at once
+- Homes have chimneys with smoke curling up; shops have an OPEN sign by the door (it glows at night), a menu board out front and flower boxes under the windows; windows still light up at night
+- Doors swing open, showing the warm inside, when someone comes or goes, and close again afterwards
+- Neighbours line up at the counter in shops and the café, are served one at a time and leave with their shopping or coffee
+- Leaves and blossom petals drift down from the trees; fish swim in the pond; trees sway harder on rainy and snowy days
+- In December: wreaths on the doors and fairy lights along the eaves
+- Neighbours' paths checked: they stay on valid paths, never walk through buildings or fences, and never stand in a doorway
+- Phase 3 (community, neighbours and environment) is complete
+
 ## In progress
-- Cinematic expansion Phase 3 part 2: streets and buildings (traffic and parked cars, delivery van and mail, bicycles, bus stop, streetlights brightening gradually, chimney smoke, open and closed signs, lit windows, shop doors, customers queuing), nature details (swaying trees, falling leaves, fish in the pond), and an audit of neighbours' paths around buildings and entrances
 
 ## Awaiting dependencies
 - Hygiene from showers and baths: no hygiene stat exists yet, so freshening up is cosmetic
@@ -414,6 +430,12 @@ How it was tested: automated browser tests in headless Chromium (Playwright) on 
 - First-person Bloom Mart: the store sells the 31 products that already exist in the game, so frozen foods and ice cream share one section (ice cream is the only frozen product). Produce is still priced per piece; the scale shows the weight for fun
 - First-person Bloom Mart: turning a product flips between its front and back (not a full 3D turn)
 - First-person Bloom Mart hasn't been tried on a real phone or by two real devices at the same time yet; it was tested in desktop and phone-sized browsers with two players
+
+## Testing results (Cinematic expansion, Phase 3 part 2)
+- Visual audit: traffic, the bus at the bus stop, a car waiting for you in the road, a cyclist in the bike lane, and the same street at noon and 8 pm. Fixed after the audit: chimneys were on the far side of the roof where you couldn't see them, and the bus stopped past the bus stop
+- New automated test, 19 checks, all pass (with the clock set to midday), run several times in a row: OPEN signs and chimneys; falling leaves and pond fish; December lights only in December; the bus stop doesn't block the pavement; the bus stops at the bus stop; over a busy minute no vehicle ever drives into anyone and no two vehicles collide at junctions; neighbours never walk through buildings or fences and never stand in a doorway; a car waits for you in the road and drives on once you step off; the café door opens and closes; a cyclist rides the bike lane; three neighbours line up at the café counter and are served in turn; street lights off at midday; no errors
+- The test first caught people walking into the side of a stopped car, a bus nudging a neighbour, a cyclist meeting the bus at the crossing, two cars entering a junction together, and a car creeping forward instead of stopping; all fixed (people and cyclists wait for vehicles, junctions have a fixed right of way, cars hold their stop). The queue first formed against the café's back wall; it now starts where you order and runs along the side with room
+- All earlier tests still pass: weather and neighbours (15), scenes (13), character motion (10), live play (8), two players (21), first-person Bloom Mart at desktop and phone size (54). One scenes check missed once by a fraction of a second while all tests ran back to back, and passed on both reruns
 
 ## Testing results (Cinematic expansion, Phase 3 part 1)
 - Visual audit: the street in rain, snow, petals and cloud; inside the house during rain; neighbours with umbrellas, a coffee and a shopping bag; a neighbour waving; the same street at sunrise, noon, 5 pm and 7 pm. Fixed after the audit: the umbrella was held beside the head instead of over it, and the golden-hour light was too faint to notice

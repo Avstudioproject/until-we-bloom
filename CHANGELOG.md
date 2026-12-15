@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-15 · Streets, buildings and nature (cinematic expansion, Phase 3 complete)
+- Cars, a bus with its own bus stop, a delivery van and the Petal Post mail van on the roads; they stop for people and take turns at junctions
+- Cyclists in the bike lane
+- Street lights that brighten gradually at dusk, chimney smoke, OPEN signs, menu boards, flower boxes and doors that open as people come and go
+- Neighbours queue at shop and café counters
+- Falling leaves and petals, fish in the pond, trees swaying in stormy weather, and December wreaths and fairy lights
+
 ## 2026-12-15 · Weather, light and neighbour life (cinematic expansion, Phase 3 part 1)
 - Rain, snow (in winter), petals and drifting cloud shadows over the whole town, with puddles and splashes
 - Warm sunrise, golden-hour and sunset light

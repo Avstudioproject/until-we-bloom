@@ -22,7 +22,7 @@ UWB.sky = (() => {
     mode = ''; tintKey = ''; outdoors = null;
     return root;
   }
-  function unmount() { if (root) root.remove(); root = null; mode = ''; tintKey = ''; outdoors = null; }
+  function unmount() { if (root) root.remove(); document.body.classList.remove('windy'); root = null; mode = ''; tintKey = ''; outdoors = null; }
 
   // What falls from the sky: built once per change, then it's all CSS animation.
   function build(w) {
@@ -38,6 +38,7 @@ UWB.sky = (() => {
     }
     fall.innerHTML = s;
     fall.className = 'sky-fall w-' + w;
+    document.body.classList.toggle('windy', w === 'rain' || w === 'snow');
     // cloud shadows drift over the town on cloudy, rainy and snowy days (and one lazy cloud on sunny days)
     const nc = w === 'sun' || w === 'petals' ? 1 : w === 'cloud' ? 3 : 4;
     let c = '';
