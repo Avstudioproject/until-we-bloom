@@ -38,6 +38,7 @@ const FILES = [
   './js/house.js',
   './js/iso-art.js',
   './js/iso.js',
+  './js/mart-fp.js',
   './js/love.js',
   './js/mart.js',
   './js/movein.js',

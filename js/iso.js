@@ -1267,15 +1267,45 @@ window.UWB = window.UWB || {};
     setTimeout(() => f.remove(), 700);
   }
   function teleport(a, p) { a.x = p.x; a.y = p.y; a.path = null; a.moving = false; }
+  // The first-person store is its own file, fetched the first time you walk in.
+  let fpLoading = null;
+  function loadMartFP() {
+    if (UWB.martfp) return Promise.resolve(UWB.martfp);
+    if (!fpLoading) fpLoading = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'js/mart-fp.js'; sc.onload = () => (UWB.martfp ? res(UWB.martfp) : rej(new Error('no store'))); sc.onerror = () => { fpLoading = null; rej(new Error('offline')); }; document.head.append(sc); });
+    return fpLoading;
+  }
+  function minaAtTill() { const mina = (home && home.npcs || []).find(a => a.npc.id === 'mina'); return !!(mina && !mina.inside && M.inside(mina) && dist(mina, M.CASHIER) < 1.5); }
   function enterStore() {
     const me = home.me;
+    if (me.follow) me.follow = null;
+    const fp = loadMartFP();
     fade(() => {
       teleport(me, M.DOOR_IN); faceTo(me, 72, 4.5);
       setNav(null); applyCamera(0, true);
-      const mina = (home.npcs || []).find(a => a.npc.id === 'mina');
-      const open = mina && !mina.inside && M.inside(mina);
-      say(open ? 'Welcome to Bloom Mart! Grab a cart by the door, shop the aisles, then pay Mina at the checkout.' : 'Welcome to Bloom Mart! Grab a cart, shop the aisles, then use the self-checkout.');
       updateMartChip();
+      fp.then(F => {
+        if (!home || !M.inside(home.me)) return;
+        const look = lookFor(home.me.role);
+        F.open({
+          stage, role: home.me.role, partnerName: C.names[home.other], skin: look.skin, sleeve: look.top,
+          carrier: home.me.cart ? 'cart' : null,
+          staffed: minaAtTill,
+          // in the shared world you browse the matching part of the store, so your partner sees you shopping
+          goTo: station => {
+            if (!home) return;
+            const at = station === 'entrance' ? M.DOOR_IN : station === 'checkout' ? M.CHECKOUT : (M.STATIONS.find(s2 => s2.cat === station) || {}).at;
+            if (at) walkTo(home.me, at.x, at.y, () => { if (home && station !== 'entrance') faceTo(home.me, at.x, at.y - 1); });
+          },
+          onCarrier: () => { if (home) { home.me.cart = true; drawCarry(); } },
+          onPaid: () => { if (!home) return; home.me.cart = false; home.me.bags = true; drawCarry(); updateMartChip(); UWB.econ.earn('shop', { xp: 10, note: 'Went grocery shopping' }); const mina = (home.npcs || []).find(a => a.npc.id === 'mina'); if (mina && minaAtTill()) bubble(mina, 'Thank you! Come again'); },
+          onExit: () => { if (home) exitStore(); }
+        });
+      }).catch(() => {
+        // couldn't fetch the first-person store (offline on a first visit): shop the classic way
+        const mina = (home.npcs || []).find(a => a.npc.id === 'mina');
+        const open = mina && !mina.inside && M.inside(mina);
+        say(open ? 'Welcome to Bloom Mart! Grab a cart by the door, shop the aisles, then pay Mina at the checkout.' : 'Welcome to Bloom Mart! Grab a cart, shop the aisles, then use the self-checkout.');
+      });
     });
   }
   function exitStore(quiet) {
@@ -2547,6 +2577,7 @@ window.UWB = window.UWB || {};
   function onKey(e) {
     if (typing(e)) return;
     if (UWB.build.active) { if (UWB.build.key(e)) e.preventDefault(); keysDown.clear(); return; }
+    if (document.body.classList.contains('fp-open')) { keysDown.clear(); return; }   // a first-person activity has the keys
     const down = e.type === 'keydown';
     if (KEYMAP[e.code]) { if (down && document.body.classList.contains('panel-open')) return; if (down) keysDown.add(KEYMAP[e.code]); else keysDown.delete(KEYMAP[e.code]); e.preventDefault(); }
     if (e.key === 'Shift') { if (down) keysDown.add('run'); else keysDown.delete('run'); }
@@ -2555,7 +2586,7 @@ window.UWB = window.UWB || {};
   }
   let actAt = 0;
   function doAct() {
-    if (document.body.classList.contains('panel-open') || home.busy) return;
+    if (document.body.classList.contains('panel-open') || document.body.classList.contains('fp-open') || home.busy) return;
     const t = performance.now(); if (t - actAt < 350) return; actAt = t;
     const n = home.current;
     if (n) { faceTowardAct(n); n.run(); }
@@ -2734,6 +2765,7 @@ window.UWB = window.UWB || {};
 
     exit() {
       if (!home) return;
+      if (UWB.martfp && UWB.martfp.isOpen()) UWB.martfp.close('scene');
       ls.set('uwb.iso.pos', JSON.stringify({ x: home.me.x, y: home.me.y }));
       home.alive = false;
       home.unsubs.forEach(u => u());
@@ -2773,7 +2805,7 @@ window.UWB = window.UWB || {};
       if (!home) return;
       this.t += dt;
       const me = home.me, q = home.partner;
-      const locked = document.body.classList.contains('panel-open');
+      const locked = document.body.classList.contains('panel-open') || document.body.classList.contains('fp-open');
 
       // ---- my movement ----
       let ix = 0, iy = 0;
@@ -2915,5 +2947,5 @@ window.UWB = window.UWB || {};
   }
 
   UWB.scenes = Object.assign(UWB.scenes || {}, { home: scene });
-  UWB.isoDebug = { cullInfo: () => ({ bits: groundBits ? groundBits.length : null, off: groundBits ? groundBits.filter(g => g.off).length : 0, view, sample: groundBits ? groundBits.slice(0, 3).map(g => g.b.map(Math.round)) : null }), findPath, freeAt, get home() { return home; }, get grid() { return grid; }, setZoom, get zoom() { return zoomT; }, sortScene };
+  UWB.isoDebug = { cullInfo: () => ({ bits: groundBits ? groundBits.length : null, off: groundBits ? groundBits.filter(g => g.off).length : 0, view, sample: groundBits ? groundBits.slice(0, 3).map(g => g.b.map(Math.round)) : null }), findPath, freeAt, get home() { return home; }, get grid() { return grid; }, setZoom, get zoom() { return zoomT; }, sortScene, enterStore: () => enterStore() };
 }

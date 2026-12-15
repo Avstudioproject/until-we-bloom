@@ -1,6 +1,6 @@
 # Until We Bloom: development checklist
 
-Last updated: 14 December 2026 (Phase 4, Shopping and Customization, completed)
+Last updated: 15 December 2026 (Cinematic expansion, Phase 1: first-person Bloom Mart)
 
 ## Previously completed
 - Isometric dollhouse home: bedroom, living room, kitchen, dining area, porch, backyard
@@ -302,8 +302,28 @@ How it was tested: automated browser tests in headless Chromium (Playwright) on 
 - Which bed you're in is now shared on two devices (this also covers beds bought in Build Mode), so the other screen shows you in the right bed
 - A "Home ♥" sign hangs in your main home, Bloom Realty shows "Our main home" on its listing, and the town map no longer has a "coming later" list
 
+## Newly implemented (Cinematic expansion, Phase 1: first-person Bloom Mart)
+- Backup checkpoint before the work: git tag `checkpoint-before-phase1`
+- Walking into Bloom Mart now switches to a first-person view of the store (new file `js/mart-fp.js`, fetched the first time you walk in and cached for offline play). If it can't be fetched (offline on a first visit), the old walk-around store still works
+- No walking inside: the joystick, arrow-key walking and the action button are paused. You move by tapping the hanging aisle tabs, the ‹ › arrows, swiping left or right, or the arrow keys, with a sliding camera and a slower-moving back wall (parallax)
+- Entrance: automatic glass doors slide open with a chime, banners, a "Fresh this week" sign, shelves seen through the doors, and two neighbours (Hana and Mr. Bramble, in the game's own character art) browsing. You pick a basket or a cart (a basket is taken for you if you skip it)
+- 13 sections after the entrance: fresh fruits, fresh vegetables, meat and seafood, dairy and eggs, frozen and ice cream, bread and pastries, rice and pasta, baking, coffee and drinks, snacks and sweets, pet supplies, household, checkout. Every one of the 31 Bloom Mart products is in one section
+- Every product has its own drawn package (no emoji): bags, boxes, bottles, cartons, trays, tubs and jars with "Bloom" labels, shadows, shelf price tags, and pink 25%-off stickers on this week's deals
+- Reaching for a product: your hand (your own skin tone and sleeve colour) reaches in, the product comes up close. The close-up shows the price (with the deal), what it's for, recipes that use it, how many you have at home and in the cart, Single or Pack of 3 (same price per item), and a quantity. Drag the package to turn it around and see the back. Add drops it into your basket or cart; Put it back returns it to the shelf. You can also drag a product straight onto your basket
+- Fridges: glass doors with frost, condensation drops and a handle; tap or drag to open (cold mist puffs out), and doors close when you leave the aisle. Products inside can only be taken with the door open
+- Freezer: a sliding glass lid you drag or tap open, with cold mist
+- Fresh produce: tap a crate to pick a piece into your produce bag, then tap the scale: the bag is weighed (kilograms count up), a price sticker prints, and it goes in the cart. Anything left in the bag goes into the cart when you walk away, so nothing is lost
+- Bakery: slide the glass case open, tongs pick a pastry into a paper bag, then fold the bag to add it
+- Snacks: "shh" still sneaks a treat into the cart (+3 love)
+- The basket or cart in the corner fills up with the products you've added and shows the count and total; tap it to see and change the shared cart
+- Shared cart: still the same shared record. When your partner adds or removes something you're told by name ("PS added Coffee × 1 to the cart")
+- Checkout: unload items one by one or "Put everything on the belt". The belt moves, the scanner flashes and beeps, the screen lists each line and the total, items land in the bagging area. Pay shows once everything is scanned. Paying uses the same checkout as before (shared wallet, refuses overspending), then a receipt prints and two Bloom Mart bags are handed to you. Mina staffs the till when she's at work (she greets you and chats); otherwise it's a self-checkout kiosk. Quick checkout pays in one tap
+- After paying, groceries are in the shared pantry, you earn the shopping XP as before, and you walk out carrying your bags
+- In the shared world your character walks with the cart to the matching part of the store as you browse, so your partner sees you shopping (each of you has your own camera)
+- Sounds are made in the browser and follow the music on/off button. Reduced motion is respected (animations are shortened)
+
 ## In progress
-- None
+- Cinematic expansion Phase 2: animation overhaul and bug fixes (next)
 
 ## Awaiting dependencies
 - Hygiene from showers and baths: no hygiene stat exists yet, so freshening up is cosmetic
@@ -314,6 +334,7 @@ How it was tested: automated browser tests in headless Chromium (Playwright) on 
 - The later destinations are in: Evergreen Mountains (camping is part of it), Botanical Gardens, Cloudberry Mall (the shopping district is inside it) and Sunny Days Park
 - Making a bought home your main home is in
 - Possible next step for homes: free placement with Build Mode inside bought homes (the movers still arrange furniture there)
+- Cinematic expansion (in this order, each tested before the next): Phase 2 animations and fixes, Phase 3 community, neighbours and environment, Phase 4 cooking, Phase 5 dates, Phase 6 pets and gardening, Phase 7 fishing and destinations, Phase 8 business counters, Phase 9 boutique and other stores, Phase 10 events, two-device checks and speed
 
 ## Known issues
 - The new destinations' ride scenes, camp-out and claw machine play on your own screen; on two devices your partner sees you at the same place and shares the love, but doesn't watch the same scene
@@ -335,6 +356,17 @@ How it was tested: automated browser tests in headless Chromium (Playwright) on 
 - Cooking mini-games are played on the cook's device; on two devices your partner sees you in the kitchen and shares the result, but doesn't play the same mini-game at the same time
 - Shared cart edits from both devices at the exact same moment: the later edit wins
 - Local-only by design: camera position, last standing spot, bed side, seen-message markers
+- First-person Bloom Mart: your partner sees you walking around the store with a cart, not your first-person view
+- First-person Bloom Mart: neighbours shop at the entrance only, and the cashier (Mina) stands at the till without a scanning animation of her own
+- First-person Bloom Mart: the store sells the 31 products that already exist in the game, so frozen foods and ice cream share one section (ice cream is the only frozen product). Produce is still priced per piece; the scale shows the weight for fun
+- First-person Bloom Mart: turning a product flips between its front and back (not a full 3D turn)
+- First-person Bloom Mart hasn't been tried on a real phone or by two real devices at the same time yet; it was tested in desktop and phone-sized browsers with two players
+
+## Testing results (Cinematic expansion, Phase 1: first-person Bloom Mart)
+- Automated two-player test (Alex and PS in two browsers), run at desktop size (960×540) and phone size (844×390, touch): 27 checks each, all pass, no errors
+- Checked: entering opens the first-person store and the doors slide open; arrow keys change aisle and don't walk; taking a cart moves you to the first aisle and your character pushes a cart in the shared world; swiping changes aisle; picking 2 tomatoes, weighing and adding; opening a fridge door; reaching for milk shows its price and recipes; adding 2 milk; PS sees the same cart; Alex is told when PS adds coffee; the freezer lid slides open; tongs put a croissant in the paper bag and folding adds it; PS sees Alex inside Bloom Mart; everything goes down the belt; paying takes exactly the total (500 → 462); the cart empties; the groceries are in the pantry; PS sees the same balance; leaving closes the view and you come out with bags; quick checkout pays in one tap
+- Fixed during testing: a pay button that ignored taps (a style name clash), a Pay button that showed up while the last item was still on the belt, the cart widget covering the basket and the checkout, toasts covering buttons, and the aisle tabs being able to scroll the whole page on phones
+- Earlier live-play test (following and partner movement) still passes
 
 ## Testing results (Main home)
 - Bought the cottage, made it the main home (+30 love), the Home sign and welcome change: pass

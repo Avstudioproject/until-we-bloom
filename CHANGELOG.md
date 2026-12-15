@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-15 · First-person Bloom Mart (cinematic expansion, Phase 1)
+- Walking into Bloom Mart switches to a first-person view: sliding glass doors with a chime, banners, neighbours browsing, and a basket or a cart to pick
+- No walking inside the store: tap the hanging aisle tabs, the arrows or swipe to move between 13 sections with a sliding camera
+- All 31 products have their own drawn packaging, price tags and deal stickers. Reach for one to see it up close (price, recipes, what you have at home), turn it around, choose Single or Pack of 3 and drop it in your basket, or put it back
+- Fridge doors and a freezer lid that open with mist and condensation, a produce bag and weighing scale with a printed sticker, and a bakery case with tongs and a paper bag
+- Your basket or cart visibly fills up; the cart is still shared, and you're told when your partner adds something
+- Checkout with a moving belt, scanner light and beep, a price screen, bagging, Bloom Coin payment, a printed receipt and bags handed to you, with Mina at the till when she's working (or a self-checkout). Quick checkout pays in one tap
+- Your partner sees you walking the store with your cart in the shared world
+- Fix: the "Follow" and "Hold hands" interactions now end after 30 seconds or when you move, never chase each other, and the partner's movement is smoother and closer to real time
+
+
 ## 2026-12-15 · Online with Supabase and GitHub Pages
 - The game runs on its own website (GitHub Pages) with a private Supabase backend; no Claude session is needed
 - Animated welcome screen: the cottage with glowing windows and chimney smoke, Lucky and Kotchie, drifting clouds, butterflies, falling petals and gentle music (made in the browser, starts after your first tap, with an on/off button)
