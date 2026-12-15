@@ -402,6 +402,8 @@ How it was tested: automated browser tests in headless Chromium (Playwright) on 
 ## Testing results (Cinematic expansion, Phase 2 part 3)
 - Scene audit: screenshots of both of you on the home sofa and table, getting into and out of bed, the park picnic, park swing, a town bench, a café table, and arriving at the beach, lake, farm and carnival. The audit found the covered faces and the trip arrival problem above; both were fixed and screenshotted again
 - New automated test, 13 checks, all pass: both faces show on six shared seats; getting into bed cleans up after itself; waking slides out of bed and stretches, and the stretch ends by itself; the camera eases in and resets on a scene change, and the scene still changes; arriving at the beach and lake side by side facing the camera; no errors
+- The character motion test caught kiss heads overlapping more than intended; fixed (see above). That check now measures the distance between heads rather than outline edges, since arms now reach toward each other
+- All earlier tests still pass: character motion (10), live play (8), two players (21), first-person Bloom Mart at desktop and phone size (54)
 - The character motion test caught the kiss overlap above; it now measures the distance between heads, not outline edges
 - All earlier tests still pass: character motion (10), live play (8), two players (21), first-person Bloom Mart at desktop and phone size (54)
 
