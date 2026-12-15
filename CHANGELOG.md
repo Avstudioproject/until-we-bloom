@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-15 · Character motion and interaction fixes (cinematic expansion, Phase 2 part 1)
+- Fix: Alex and PS no longer vanish during hugs, kisses, dances and other interactions on a computer
+- Fix: during interactions you stand side by side and face each other, instead of one of you hiding the other
+- Fix: when PS is offline she waits for you instead of wandering off to nap mid-hug
+- Walking and running steps now keep pace with movement, ease in and out, and stop when you walk into a wall
+- Short turns, weight shifting while standing, small head movements and glances toward your partner, each person blinking at their own pace, and stronger blushing in romantic moments
+- Sitting down and standing up glide instead of jumping
+
+
 ## 2026-12-15 · First-person Bloom Mart (cinematic expansion, Phase 1)
 - Walking into Bloom Mart switches to a first-person view: sliding glass doors with a chime, banners, neighbours browsing, and a basket or a cart to pick
 - No walking inside the store: tap the hanging aisle tabs, the arrows or swipe to move between 13 sections with a sliding camera

@@ -81,7 +81,7 @@ UWB.iso = (() => {
     const joy = side
       ? `<path d="M${e2 - 4},-62 Q${e2},-67 ${e2 + 4},-62" fill="none" stroke="#2a2230" stroke-width="2.2" stroke-linecap="round"/>`
       : `<path d="M${e1 - 4},-62 Q${e1},-67 ${e1 + 4},-62 M${e2 - 4},-62 Q${e2},-67 ${e2 + 4},-62" fill="none" stroke="#2a2230" stroke-width="2.2" stroke-linecap="round"/>`;
-    const blush = side ? `<ellipse cx="${e2 + 2}" cy="-54" rx="5" ry="3" fill="#ff8f9f" opacity=".5"/>` : `<ellipse cx="${e1 - 4}" cy="-54" rx="5" ry="3" fill="#ff8f9f" opacity=".5"/><ellipse cx="${e2 + 4}" cy="-54" rx="5" ry="3" fill="#ff8f9f" opacity=".5"/>`;
+    const blush = side ? `<ellipse cx="${e2 + 2}" cy="-54" rx="5" ry="3" fill="#ff8f9f" opacity=".5" class="blush"/>` : `<ellipse cx="${e1 - 4}" cy="-54" rx="5" ry="3" fill="#ff8f9f" opacity=".5" class="blush"/><ellipse cx="${e2 + 4}" cy="-54" rx="5" ry="3" fill="#ff8f9f" opacity=".5" class="blush"/>`;
     const mx = side ? e2 - 3 : (e1 + e2) / 2;
     const mouth = l.braces
       ? `<path d="M${mx - 4},-53 Q${mx},-46 ${mx + 4},-53Z" fill="#fff" stroke="${LINE}" stroke-width="1.6"/><path d="M${mx - 3},-51 H${mx + 3}" stroke="#8d97ad" stroke-width="1.2"/>`

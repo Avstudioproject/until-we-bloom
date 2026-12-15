@@ -148,13 +148,19 @@ window.UWB = window.UWB || {};
     return look;
   }
   function drawActor(a) {
-    const p = P(a.x, a.y, a.z || 0);
+    const r = UWB.anim ? UWB.anim.renderPos(a, performance.now() / 1000) : a;
+    const p = P(r.rx != null ? r.rx : a.x, r.ry != null ? r.ry : a.y, a.z || 0);
     a.g.setAttribute('transform', `translate(${p[0].toFixed(1)},${p[1].toFixed(1)})`);
     if (a.kind === 'person') {
       const look = lookFor(a.role);
       const key = a.view.v + JSON.stringify(look) + (a.bike || '');
       if (key !== a.viewKey) { a.viewKey = key; a.body.innerHTML = `<g class="flip">${a.bike ? UWB.trips.BIKE_SVG(a.bike === 'pink' ? '#ff8fa3' : '#8ec5f5') : ''}<g class="rider">${I.chibi(look, a.view.v)}</g></g>`; }
-      a.body.firstChild.setAttribute('transform', `translate(0,${a.sitting ? 10 : a.ride ? -34 : 0}) scale(${a.view.flip},1)`);
+      if (UWB.anim) {
+        // look toward your partner when they're close
+        const other = home && (a === home.me ? home.partner : a === home.partner ? home.me : null);
+        const near = other && other.g.style.display !== 'none' && dist(a, other) < 3.5 ? other : null;
+        UWB.anim.tick(a, { lift: a.ride ? -34 : 0, self: { sx: p[0] }, lookAt: near ? { sx: P(near.x, near.y)[0] } : null });
+      } else a.body.firstChild.setAttribute('transform', `translate(0,${a.sitting ? 10 : a.ride ? -34 : 0}) scale(${a.view.flip},1)`);
       if (a.bike) a.body.firstChild.lastChild.setAttribute('transform', 'translate(0,-18) scale(.92)');
     } else {
       const gear = !a.isPet && a.i != null && home.pupDocs ? UWB.petshop.gearOf(home.pupDocs[a.i]) : null;
@@ -2228,22 +2234,49 @@ window.UWB = window.UWB || {};
     start(kind) {
       const me = home.me, q = home.partner;
       if (home.busy) return;
+      // when PS is offline, her simulated self stops and waits for you instead of wandering off to nap
+      if (!home.partnerLive && q.g.style.display !== 'none' && !q.sitting) { q.path = null; q.napping = false; q.moving = false; home.npcAwakeUntil = Math.max(home.npcAwakeUntil || 0, now() + 25000); }
       if (kind === 'sit') { wakePartnerForPlay(); walkTo(me, SPOT.sofa.x, SPOT.sofa.y, () => { sitDown(me, 'sofa', 0); if (!home.partnerLive) { q.g.style.display = ''; walkTo(q, SPOT.sofa.x + 0.4, SPOT.sofa.y + 0.2, () => sitDown(q, 'sofa', 1)); } finish(kind); }); return; }
-      if (kind === 'follow' || kind === 'hands') { wakePartnerForPlay(); walkTo(me, q.x + 0.6, q.y + 0.6, () => { faceTo(me, q.x, q.y); play(kind, me, q, home.me.role, home.other); finish(kind); }); return; }
+      if (kind === 'follow' || kind === 'hands') {
+        wakePartnerForPlay();
+        const side = Math.sign((me.x - me.y) - (q.x - q.y)) || 1, at = s => ({ x: q.x + s * 0.8, y: q.y - s * 0.8 });
+        let t = at(side); if (!freeAt(t.x, t.y)) t = at(-side); if (!freeAt(t.x, t.y)) t = { x: q.x + 0.6, y: q.y + 0.6 };
+        walkTo(me, t.x, t.y, () => { if (kind === 'hands') { me.view = { v: 'S', flip: 1 }; q.view = { v: 'S', flip: 1 }; } else faceTo(me, q.x, q.y); play(kind, me, q, home.me.role, home.other); finish(kind); });
+        return;
+      }
       wakePartnerForPlay();
-      const dx = me.x - q.x, dy = me.y - q.y, d = Math.hypot(dx, dy) || 1;
-      const gap = kind === 'piggy' ? 0.15 : (UWB.love.byId[kind].gap || 40) / 52;
-      let tx = q.x + dx / d * gap, ty = q.y + dy / d * gap;
-      if (!freeAt(tx, ty)) { tx = q.x + 0.6; ty = q.y + 0.6; }
+      // Stand beside them on screen (left or right, whichever side you're already on and is free), so you
+      // face each other in profile instead of one of you hiding the other. A step along (1,-1) in the world
+      // is purely sideways on screen, 64 px per tile.
+      const k = UWB.love.byId[kind] || {};
+      // screen distance between you, side by side: heads touch for a kiss or hug, arm's length for the rest
+      const SIDE_GAP = { hug: 46, kiss: 50, steal: 50, forehead: 52, cuddle: 48, slowdance: 54, cheeks: 66, pats: 64, tickle: 64, annoy: 72, dance: 88, flowers: 82, snacks: 82, selfie: 70, carry: 40, piggy: 8 };
+      const px = SIDE_GAP[kind] || k.gap || 60;
+      const side = Math.sign((me.x - me.y) - (q.x - q.y)) || 1;
+      const spot = s => ({ x: q.x + s * px / 64, y: q.y - s * px / 64 });
+      // try your side, then the other side, then a little closer on either side, before anything else
+      const spotAt = (s, g) => ({ x: q.x + s * g / 64, y: q.y - s * g / 64 });
+      let t = null;
+      for (const g of [px, px * 0.82, Math.max(40, px * 0.65)]) { for (const s2 of [side, -side]) { const c = spotAt(s2, g); if (freeAt(c.x, c.y)) { t = c; break; } } if (t) break; }
+      if (!t) t = spot(side);
+      if (!freeAt(t.x, t.y)) { const dx = me.x - q.x, dy = me.y - q.y, d = Math.hypot(dx, dy) || 1; t = { x: q.x + dx / d * px / 52, y: q.y + dy / d * px / 52 }; if (!freeAt(t.x, t.y)) t = { x: q.x + 0.6, y: q.y + 0.6 }; }
       home.busy = true;
-      if (!walkTo(me, tx, ty, () => { faceTo(me, q.x, q.y); faceTo(q, me.x, me.y); play(kind, me, q, home.me.role, home.other); finish(kind); })) home.busy = false;
+      const arrive = () => {
+        // arrive exactly on the spot (a short glide, not a jump), then turn to each other
+        if (Math.hypot(me.x - t.x, me.y - t.y) < 0.6) { me.x = t.x; me.y = t.y; }
+        if (k.same) { me.view = { v: 'S', flip: 1 }; q.view = { v: 'S', flip: 1 }; }
+        else { faceTo(me, q.x, q.y); faceTo(q, me.x, me.y); }
+        play(kind, me, q, home.me.role, home.other); finish(kind);
+      };
+      if (!walkTo(me, t.x, t.y, arrive)) home.busy = false;
     },
     receive(kind) {
       const me = home.me, q = home.partner;
       if (kind.startsWith('movie-')) { startMovie(kind.slice(6), { received: true }); return; }
       wakeIfNeeded(me);
       me.path = null;
-      faceTo(me, q.x, q.y); faceTo(q, me.x, me.y);
+      const kk = UWB.love.byId[kind] || {};
+      if (kk.same) { me.view = { v: 'S', flip: 1 }; q.view = { v: 'S', flip: 1 }; } else { faceTo(me, q.x, q.y); faceTo(q, me.x, me.y); }
       if (kind === 'sit') { walkTo(me, SPOT.sofa.x + 0.4, SPOT.sofa.y + 0.2, () => sitDown(me, 'sofa', 1)); return; }
       if (kind === 'follow' || kind === 'hands') q.follow = null;   // only one of you leads, so you never chase each other
       play(kind, q, me, home.other, home.me.role);

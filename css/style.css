@@ -312,20 +312,14 @@ body.iso #toast{top:76px}
 .iso-actor{cursor:pointer}
 /* chibi motion */
 .iso-actor .armA,.iso-actor .armB{transform-box:view-box}
-.iso-actor.walking .legA{animation:stepA .5s ease-in-out infinite}
-.iso-actor.walking .legB{animation:stepA .5s ease-in-out infinite;animation-delay:-.25s}
-.iso-actor.walking .armA{animation:swingA .5s ease-in-out infinite}
-.iso-actor.walking .armB{animation:swingA .5s ease-in-out infinite;animation-delay:-.25s}
-.iso-actor.walking .bob{animation:bb .25s ease-in-out infinite}
-.iso-actor.running .legA{animation:stepA .3s ease-in-out infinite}
-.iso-actor.running .legB{animation:stepA .3s ease-in-out infinite;animation-delay:-.15s}
-.iso-actor.running .armA{animation:swingA .3s ease-in-out infinite}
-.iso-actor.running .armB{animation:swingA .3s ease-in-out infinite;animation-delay:-.15s}
-.iso-actor.running .bob{animation:runbob .15s ease-in-out infinite}
 @keyframes stepA{0%,100%{transform:translateY(0)}25%{transform:translateY(-4px)}50%{transform:translateY(0)}}
 @keyframes swingA{0%,100%{transform:rotate(16deg)}50%{transform:rotate(-16deg)}}
 @keyframes runbob{50%{transform:translateY(-6px)}}
 .iso-actor.sitting .legA,.iso-actor.sitting .legB{display:none}
+/* people's walking, running, turning and idle motion is worked out per frame in js/anim.js */
+.iso-actor.walking .person .bob,.iso-actor.running .person .bob{animation:none}
+.blush{transition:opacity .5s ease}
+.joy .blush,.lv-lean .blush,.blushing .blush{opacity:.95}
 .iso-actor.sitting .ashadow{display:none}
 .eyes-joy{display:none}
 .joy .eyes-joy{display:inline}
@@ -392,7 +386,7 @@ body.iso #toast{top:76px}
 .clock b,.coins b{font-weight:600}
 .ib{width:40px;height:40px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;background:#fff8f2;border:1.5px solid #e6d6e8;box-shadow:0 2px 8px #6b587822}
 .ib.small{width:44px;height:44px}
-.br{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:8px}
+div.br{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:8px}
 .actwrap{position:relative}
 .act{width:72px;height:72px;min-height:0;border-radius:50%;padding:0;display:grid;place-items:center;background:#fff8f2;border:2px solid #d9c6e6;box-shadow:0 4px 14px #6b587833;transition:transform .15s,opacity .2s}
 .act:not(:disabled){animation:actpulse 2s ease-in-out infinite}
@@ -406,10 +400,10 @@ body.iso #toast{top:76px}
 .menu button:hover{background:#fdebf1}
 .emotes{position:absolute;bottom:56px;right:56px;display:flex;gap:6px;background:#fff8f2f2;border-radius:26px;padding:6px;box-shadow:0 4px 16px #6b587833}
 .emotes button{width:44px;height:44px;min-height:0;padding:0;border-radius:50%;border:0;background:#fff;display:grid;place-items:center}
-.joy{position:absolute;left:max(22px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:#ffffff38;border:2px solid #ffffff8c;display:none;touch-action:none;box-shadow:inset 0 0 18px #ffffff55}
-.joy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:#fff8f2c4;border:2px solid #d9c6e6;transition:transform .08s}
-.joy.on i{transition:none}
-@media (pointer:coarse){.joy{display:block}}
+div.joy{position:absolute;left:max(22px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:#ffffff38;border:2px solid #ffffff8c;display:none;touch-action:none;box-shadow:inset 0 0 18px #ffffff55}
+div.joy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:#fff8f2c4;border:2px solid #d9c6e6;transition:transform .08s}
+div.joy.on i{transition:none}
+@media (pointer:coarse){div.joy{display:block}}
 .bag{display:grid;gap:8px}
 .bagrow{display:flex;gap:12px;align-items:center;background:#fff;border-radius:14px;padding:8px 12px}
 .bagrow div{display:flex;flex-direction:column}

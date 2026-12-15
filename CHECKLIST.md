@@ -1,6 +1,6 @@
 # Until We Bloom: development checklist
 
-Last updated: 15 December 2026 (Cinematic expansion, Phase 1: first-person Bloom Mart)
+Last updated: 15 December 2026 (Cinematic expansion, Phase 2 part 1: character motion and interaction fixes)
 
 ## Previously completed
 - Isometric dollhouse home: bedroom, living room, kitchen, dining area, porch, backyard
@@ -322,8 +322,25 @@ How it was tested: automated browser tests in headless Chromium (Playwright) on 
 - In the shared world your character walks with the cart to the matching part of the store as you browse, so your partner sees you shopping (each of you has your own camera)
 - Sounds are made in the browser and follow the music on/off button. Reduced motion is respected (animations are shortened)
 
+## Newly implemented (Cinematic expansion, Phase 2 part 1: character motion and interaction fixes)
+- Backup checkpoint before the work: git tag `checkpoint-before-phase2`
+- Fixed: on a computer, Alex and PS disappeared for about 3 seconds during every couple interaction (hug, kiss, dance and the rest). The phone joystick's style shared a name with the characters' happy-face state and hid them. The joystick's styles now only apply to the joystick; the bottom-right buttons' style was scoped the same way
+- Fixed: in couple interactions one of you stood in front of the other, one facing the camera and one showing their back, so one face was hidden. You now walk to their left or right (whichever side you're on, or the free one), at a distance that suits the interaction (heads touch for a kiss or hug, arm's length for dancing or flowers), and turn to face each other in profile. Hold hands and selfies stand side by side facing the camera. The same facing is used on your partner's screen
+- Fixed: if PS was offline and her "awake" time ran out while you walked up to her, she walked off to nap. She now stops and waits for you
+- New file `js/anim.js`: people's motion is worked out every frame instead of fixed CSS loops
+  - Steps follow the distance actually walked (walking and running each have their own stride), so the feet keep pace and stop when you walk into a wall instead of walking on the spot
+  - Starting and stopping ease in and out instead of snapping
+  - A short turn when the facing direction changes
+  - Arms swing opposite the legs, the body bobs twice per stride and leans forward when running
+  - Standing still: gentle weight shifting, a slight arm sway and small head movements
+  - Each person blinks at their own pace (before, everyone blinked at the same moment)
+  - Looking at each other: when you're close, your head turns slightly toward your partner
+  - Blushing gets stronger during romantic moments
+  - Sitting down, standing up and stepping onto an interaction spot glide (about a fifth of a second) instead of jumping
+  - Reduced motion is respected
+
 ## In progress
-- Cinematic expansion Phase 2: animation overhaul and bug fixes (next)
+- Cinematic expansion Phase 2 part 2: poses for eating, drinking, carrying, cooking, riding bikes, dancing, hugging (arms around each other), holding hands (hands meeting), piggyback alignment, sleeping and standing up; hair and clothing movement; an audit of every activity scene for clipping, layering and positions
 
 ## Awaiting dependencies
 - Hygiene from showers and baths: no hygiene stat exists yet, so freshening up is cosmetic
@@ -361,6 +378,11 @@ How it was tested: automated browser tests in headless Chromium (Playwright) on 
 - First-person Bloom Mart: the store sells the 31 products that already exist in the game, so frozen foods and ice cream share one section (ice cream is the only frozen product). Produce is still priced per piece; the scale shows the weight for fun
 - First-person Bloom Mart: turning a product flips between its front and back (not a full 3D turn)
 - First-person Bloom Mart hasn't been tried on a real phone or by two real devices at the same time yet; it was tested in desktop and phone-sized browsers with two players
+
+## Testing results (Cinematic expansion, Phase 2 part 1)
+- Visual audit: all 15 couple interactions screenshotted before and after. Before: both characters invisible during the interaction (on a computer), and when they were drawn one hid the other. After: both visible, side by side, facing each other
+- Automated two-player test, 10 checks, all pass: legs move through many poses while walking; they ease back to standing after stopping; walking into a wall stops the legs; Alex and PS blink at their own times; both stay visible during a kiss; they stand side by side and face each other, on both screens; sitting down glides and ends exactly on the seat; no errors
+- Earlier tests still pass: live play (8), two players (21), first-person Bloom Mart at desktop and phone size (54)
 
 ## Testing results (Cinematic expansion, Phase 1: first-person Bloom Mart)
 - Automated two-player test (Alex and PS in two browsers), run at desktop size (960×540) and phone size (844×390, touch): 27 checks each, all pass, no errors
