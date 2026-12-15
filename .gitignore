@@ -1,0 +1,15 @@
+# Never commit personal saves, backups or secrets
+*.json
+!manifest.webmanifest
+!package.json
+backups/
+saves/
+.env
+.env.*
+*.pem
+# Local tools and test leftovers
+node_modules/
+__pycache__/
+.DS_Store
+Thumbs.db
+_site/

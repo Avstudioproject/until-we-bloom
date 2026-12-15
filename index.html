@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#f7c3d2">
+<meta name="description" content="The little life we've always dreamed of.">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Until We Bloom">
+<link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash-1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash-1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash-1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash-1284x2778.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash-750x1334.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash-1125x2436.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash-1242x2688.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash-828x1792.png">
+<link rel="apple-touch-startup-image" media="(device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash-1536x2048.png">
+<link rel="apple-touch-startup-image" media="(device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash-1668x2388.png">
+<link rel="apple-touch-startup-image" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash-2048x2732.png">
+<link rel="apple-touch-startup-image" media="(device-width: 820px) and (device-height: 1180px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash-1640x2360.png">
+<title>Until We Bloom</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main id="stage">
+  <svg id="world" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Until We Bloom game scene">
+    <defs id="patterns"></defs>
+    <g id="cam">
+      <g id="bg"></g>
+      <g id="deco"></g>
+      <g id="garden"></g>
+      <g id="actors"></g>
+      <g id="items"></g>
+      <g id="fx"></g>
+    </g>
+  </svg>
+  <div id="hud" hidden></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="pad" hidden>
+    <button type="button" data-k="left" aria-label="Walk left">&#9664;</button>
+    <button type="button" data-k="right" aria-label="Walk right">&#9654;</button>
+  </div>
+  <div id="wheel" hidden></div>
+  <div id="panel" hidden></div>
+  <div id="ui"></div>
+</main>
+<script src="js/guard.js"></script>
+<script src="js/gfx.js"></script>
+<script src="js/supabase-config.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="js/cloud.js"></script>
+<script src="js/config.js"></script>
+<script src="js/art.js"></script>
+<script src="js/art-home.js"></script>
+<script src="js/iso-art.js"></script>
+<script src="js/house.js"></script>
+<script src="js/store.js"></script>
+<script src="js/net.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/garden.js"></script>
+<script src="js/love.js"></script>
+<script src="js/movein.js"></script>
+<script src="js/econ.js"></script>
+<script src="js/progress.js"></script>
+<script src="js/town.js"></script>
+<script src="js/mart.js"></script>
+<script src="js/cooking.js"></script>
+<script src="js/catalog.js"></script>
+<script src="js/build.js"></script>
+<script src="js/shops.js"></script>
+<script src="js/park.js"></script>
+<script src="js/florist.js"></script>
+<script src="js/petshop.js"></script>
+<script src="js/places.js"></script>
+<script src="js/townlife.js"></script>
+<script src="js/trips.js"></script>
+<script src="js/tripsui.js"></script>
+<script src="js/trips2.js"></script>
+<script src="js/events.js"></script>
+<script src="js/biz.js"></script>
+<script src="js/homes.js"></script>
+<script src="js/scrapbook.js"></script>
+<script src="js/surprise.js"></script>
+<script src="js/iso.js"></script>
+<script src="js/music.js"></script>
+<script src="js/account.js"></script>
+<script src="js/welcome.js"></script>
+<script src="js/pwa.js"></script>
+<script src="js/boot.js"></script>
+</body>
+</html>

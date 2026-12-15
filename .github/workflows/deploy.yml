@@ -1,0 +1,44 @@
+# Publishes the game to GitHub Pages every time something is pushed to the main branch.
+# One-time setup: repository Settings > Pages > Build and deployment > Source: "GitHub Actions".
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that no secret keys were committed
+        run: |
+          if grep -rIlE "sb_secret_[A-Za-z0-9_-]{10,}|c2VydmljZV9yb2xl" --include=*.js --include=*.html --include=*.webmanifest . ; then
+            echo "A Supabase secret key appears in the files above. Remove it: only the publishable key belongs in the game."; exit 1
+          fi
+      - name: Build the site folder
+        run: |
+          mkdir _site
+          cp -r index.html manifest.webmanifest service-worker.js 404.html css js vendor icons _site/
+          # give this deploy its own version, so phones get the update and never mix old and new files
+          sed -i "s/__BUILD__/${GITHUB_SHA::12}/" _site/service-worker.js
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
