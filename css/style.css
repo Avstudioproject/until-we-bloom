@@ -1034,3 +1034,26 @@ body.gfx-low #welcome :is(.wpetals i:nth-child(2n),.wbfly.b3){display:none}
 .tuckin .person{transform-box:fill-box;transform-origin:50% 100%;animation:tuckinP .6s ease-in both}
 @keyframes tuckin{to{opacity:0}}
 @keyframes tuckinP{to{transform:translateY(-14px) scale(.92,.7)}}
+/* ---------- weather and daylight over the town (js/sky.js) ---------- */
+#skyfx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#skyfx.off{display:none}
+#skyfx .sky-tint{position:absolute;inset:0;mix-blend-mode:multiply;opacity:0;transition:opacity 2s ease,background-color 2s ease}
+#skyfx .sky-clouds i{position:absolute;left:-80vmax;border-radius:50%;background:radial-gradient(closest-side,rgba(60,52,110,.16),rgba(60,52,110,0));animation:cloudpass 90s linear infinite}
+#skyfx .sky-clouds.c-sun i,#skyfx .sky-clouds.c-petals i{opacity:.55}
+@keyframes cloudpass{to{transform:translateX(220vmax)}}
+#skyfx .sky-fall i,#skyfx .sky-fall b{position:absolute;display:block}
+#skyfx .rd{top:-30px;width:1.6px;border-radius:2px;background:linear-gradient(#cfe0f5,#a9c8e8);opacity:.8;animation:rainfall .7s linear infinite}
+@keyframes rainfall{from{transform:translate(0,0) rotate(12deg)}to{transform:translate(-26vh,112vh) rotate(12deg)}}
+#skyfx .sp{width:12px;height:4px;margin-left:-6px;border:1.4px solid #e6eefb;border-radius:50%;opacity:0;animation:splash 1.2s ease-out infinite}
+@keyframes splash{0%{transform:scale(.2);opacity:0}10%{opacity:.9}60%{transform:scale(1.4);opacity:0}100%{opacity:0}}
+#skyfx .sn{top:-12px;border-radius:50%;background:#fff;box-shadow:0 0 4px rgba(255,255,255,.9);opacity:.9;animation:snowfall 10s linear infinite}
+@keyframes snowfall{0%{transform:translate(0,0)}50%{transform:translate(var(--dx),55vh)}100%{transform:translate(0,112vh)}}
+#skyfx .pt{top:-20px;width:11px;height:14px;border-radius:60% 0 60% 0;background:#ffc6d6;opacity:.85;animation:wpetal 10s linear infinite}
+#skyfx .pt:nth-child(3n){background:#fff}
+#skyfx.still .sky-fall i,#skyfx.still .sky-fall b,#skyfx.still .sky-clouds i{animation:none}
+#skyfx.still .rd{transform:rotate(12deg);top:auto}
+body.sky-out #world .weather-rain,body.sky-out #world .weather-petals{display:none}
+#puddles .ripple{transform-box:fill-box;transform-origin:50% 50%;animation:ripple 2s ease-out infinite}
+@keyframes ripple{0%{transform:scale(.2);opacity:.9}100%{transform:scale(1.6);opacity:0}}
+body.gfx-low #skyfx .sky-clouds{display:none}
+@media (prefers-reduced-motion:reduce){#puddles .ripple{animation:none;opacity:.4}}

@@ -1,6 +1,6 @@
 # Until We Bloom: development checklist
 
-Last updated: 15 December 2026 (Cinematic expansion, Phase 2 complete)
+Last updated: 15 December 2026 (Cinematic expansion, Phase 3 part 1: weather, light and neighbour life)
 
 ## Previously completed
 - Isometric dollhouse home: bedroom, living room, kitchen, dining area, porch, backyard
@@ -359,8 +359,24 @@ How it was tested: automated browser tests in headless Chromium (Playwright) on 
 - Kisses and hugs: the extra body lean added in part 2 made heads overlap too much on top of the existing lean, so it was removed for kisses and halved for hugs, and the kiss and hug distances are slightly wider
 - Phase 2 (character animation improvements and interaction fixes) is complete
 
+## Newly implemented (Cinematic expansion, Phase 3 part 1: weather, light and neighbour life)
+- Backup checkpoint before the work: git tag `checkpoint-before-phase3`
+- New file `js/sky.js`: weather and daylight over the whole town, not just your yard, shown whenever you're outdoors and switched off indoors
+  - Rain with raindrop splashes, and puddles on the pavements, in the square and in your yard, with rings rippling in them
+  - Snow: from December to February, rainy days (and some grey ones) snow instead
+  - Blossom petals drift over the whole town on petal days
+  - Cloud shadows drift slowly across the town (more on grey days)
+  - Peach light at sunrise, golden light in the late afternoon and pink light at sunset, fading in and out with the time of day
+  - Lower graphics levels use fewer drops and flakes; reduced motion keeps the weather still
+- Umbrellas: you, PS and the neighbours put up an umbrella when out in the rain (and lower it indoors, when sitting, or for a hug)
+- Neighbours carry on with their day in the rain instead of hurrying home
+- Errands: neighbours leave Bloom Mart, the bakery and other shops with a shopping bag, carry a coffee from the café, and sit down to eat or drink at a free table in restaurants and cafés
+- Neighbours who bump into each other stop for a short chat (weather talk on rainy and snowy days), facing each other with little hand gestures
+- When you walk past a neighbour, they look up and wave and greet you by name ("Hello, you two!" when PS is with you), and you wave back. They notice when your outfit has changed since they last saw you, sometimes thank you again for a favour you did them this week, and tell you when it's their birthday (each neighbour has one day a year; chatting with them that day shows hearts)
+- Shopkeepers recognise regulars: from your third visit to a shop, the shopkeeper waves and welcomes you back (visits are counted on each device)
+
 ## In progress
-- Cinematic expansion Phase 3: community and neighbours (next, when you say go)
+- Cinematic expansion Phase 3 part 2: streets and buildings (traffic and parked cars, delivery van and mail, bicycles, bus stop, streetlights brightening gradually, chimney smoke, open and closed signs, lit windows, shop doors, customers queuing), nature details (swaying trees, falling leaves, fish in the pond), and an audit of neighbours' paths around buildings and entrances
 
 ## Awaiting dependencies
 - Hygiene from showers and baths: no hygiene stat exists yet, so freshening up is cosmetic
@@ -398,6 +414,10 @@ How it was tested: automated browser tests in headless Chromium (Playwright) on 
 - First-person Bloom Mart: the store sells the 31 products that already exist in the game, so frozen foods and ice cream share one section (ice cream is the only frozen product). Produce is still priced per piece; the scale shows the weight for fun
 - First-person Bloom Mart: turning a product flips between its front and back (not a full 3D turn)
 - First-person Bloom Mart hasn't been tried on a real phone or by two real devices at the same time yet; it was tested in desktop and phone-sized browsers with two players
+
+## Testing results (Cinematic expansion, Phase 3 part 1)
+- Visual audit: the street in rain, snow, petals and cloud; inside the house during rain; neighbours with umbrellas, a coffee and a shopping bag; a neighbour waving; the same street at sunrise, noon, 5 pm and 7 pm. Fixed after the audit: the umbrella was held beside the head instead of over it, and the golden-hour light was too faint to notice
+- New automated test, 15 checks, all pass (with the clock set to midday): rain, splashes and puddles in town; your umbrella outdoors and none indoors; snow days; the light at sunrise, golden hour and sunset; neighbours' umbrellas; two neighbours stopping to chat and finishing; a neighbour waving as you pass, noticing your new outfit, and you waving back; a coffee cup after the café; a shopkeeper welcoming regulars; no errors
 
 ## Testing results (Cinematic expansion, Phase 2 part 3)
 - Scene audit: screenshots of both of you on the home sofa and table, getting into and out of bed, the park picnic, park swing, a town bench, a café table, and arriving at the beach, lake, farm and carnival. The audit found the covered faces and the trip arrival problem above; both were fixed and screenshotted again

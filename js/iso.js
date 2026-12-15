@@ -172,7 +172,7 @@ window.UWB = window.UWB || {};
         const other = home && (a === home.me ? home.partner : a === home.partner ? home.me : null);
         const near = other && other.g.style.display !== 'none' && dist(a, other) < 3.5 ? other : null;
         const op = near ? { sx: P(near.rx != null ? near.rx : near.x, near.ry != null ? near.ry : near.y)[0] } : null;
-        UWB.anim.tick(a, { lift: a.ride ? -34 : 0, self: { sx: p[0] }, lookAt: op, other: op, carrying: !!(other && other.ride === a) });
+        UWB.anim.tick(a, { lift: a.ride ? -34 : 0, self: { sx: p[0] }, lookAt: op, other: op, carrying: !!(other && other.ride === a), umbrella: home.weather === 'rain' && !a.sitting && outdoorsAt(a) });
       } else a.body.firstChild.setAttribute('transform', `translate(0,${a.sitting ? 10 : a.ride ? -34 : 0}) scale(${a.view.flip},1)`);
       if (a.bike) a.body.firstChild.lastChild.setAttribute('transform', 'translate(0,-18) scale(.92)');
     } else {
@@ -1117,7 +1117,7 @@ window.UWB = window.UWB || {};
       home.npcPets = [d];
     } else home.npcPets = [];
   }
-  function npcHide(a) { standUp(a, true); a.inside = true; a.path = null; a.moving = false; a.g.style.display = 'none'; }
+  function npcHide(a) { standUp(a, true); a.bags = false; a.cup = false; a.inside = true; a.path = null; a.moving = false; a.g.style.display = 'none'; }
   function npcShow(a) { if (!a.inside) return; a.inside = false; a.g.style.display = ''; }
   function npcNext(a) {
     const plan = a.npc.day[a.slot] || [];
@@ -1126,7 +1126,7 @@ window.UWB = window.UWB || {};
     const [place, dur, act] = plan[a.step];
     const pl = T.PLACES[place] || (place === 'home' ? T.homeOf(a.npc) : null);
     if (!pl) return;
-    const rain = home.weather === 'rain' && act !== 'inside' && act !== 'away';
+    const rain = false;   // neighbours carry on in the rain now, under their umbrellas
     npcShow(a);
     a.task = { act, dur: rain ? Math.min(dur, 3) : dur };
     npcGo(a, pl, () => npcArrive(a, pl));
@@ -1147,9 +1147,84 @@ window.UWB = window.UWB || {};
     a.wait = dur;
     if (act === 'inside' || act === 'away') npcHide(a);
     else if (act === 'sit' && pl.bench != null) sitDown(a, 'town:' + pl.bench);
+    else if (act === 'look' && pl.in && npcErrand(a, pl.in === true ? 'mart' : pl.in)) { /* shopping, coffee or a meal */ }
     else if (act === 'water') { const h = headPos(a); sparkles(h.x, h.y + 40); bubble(a, '♪', 1200); }
     else if (act === 'work') { a.view = { v: 'S', flip: 1 }; }
     else if (act === 'look' && Math.random() < 0.35) bubble(a, ['Lovely day', 'Hmm...', '♪', 'Oh!'][Math.floor(Math.random() * 4)], 1200);
+  }
+  // What a neighbour does inside a shop: eat at a free table, pick up a coffee, or leave with a bag.
+  const RETAIL = ['mart', 'bakery', 'boutique', 'florist', 'petshop', 'cozy', 'deli'];
+  function npcErrand(a, id) {
+    const seats = Object.keys(UWB.places.SEATS || {}).filter(k => k.startsWith(`eat:${id}:`));
+    if (seats.length) {
+      const used = [home.me, home.partner, ...(home.npcs || [])].filter(o => o !== a && o.sitting).map(o => o.sitting.kind + '#' + o.sitting.i);
+      for (const k of seats) {
+        const n = (seatOf(k) || { spots: [] }).spots.length;
+        for (let i = 0; i < n; i++) if (!used.includes(k + '#' + i)) { sitDown(a, k, i); if (UWB.anim) UWB.anim.pose(a, id === 'cafe' ? 'drink' : 'eat', a.wait * 1000); return true; }
+      }
+    }
+    if (id === 'cafe') { a.cup = true; return true; }
+    if (RETAIL.includes(id) && Math.random() < 0.8) { a.bags = true; return true; }
+    return false;
+  }
+  // ---- neighbours notice each other, and you ----
+  const TALK = {
+    any: ['Morning!', 'How are you?', 'Did you try the new latte?', "Hana's tulips are in!", 'See you at the square?', 'Busy day!', 'Ha, really?', 'Oh, I know!'],
+    rain: ['What a downpour!', 'Good thing I brought this umbrella', 'The ducks love this rain'],
+    snow: ['Snow!', 'So pretty out', 'Bundle up!'],
+    sun: ['Lovely weather', 'Perfect day for the park']
+  };
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  let pairT = 0, waveGap = 0;
+  const birthdayToday = n => { let h = 0; for (const c of n.id) h = (h * 31 + c.charCodeAt(0)) % 365; const d = new Date(), doy = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5); return h + 1 === doy; };
+  const lookKey = () => JSON.stringify(lookFor(home.me.role) || {});
+  // the favour you did most recently for this neighbour, in the last week
+  function lastFavour(id) {
+    const rows = UWB.econ.rows().filter(r => r.kind === 'npcq:' + id && r.t && Date.now() - r.t < 7 * 864e5);
+    const r = rows[rows.length - 1]; if (!r || !r.note) return null;
+    const m = /: (.+)$/.exec(r.note); return m ? m[1] : null;
+  }
+  function greet(a) {
+    const n = a.npc, you = C.names[home.me.role], both = home.partner.g.style.display !== 'none' && dist(home.partner, home.me) < 3;
+    const bday = 'uwb.bday.' + n.id + '.' + new Date().toDateString();
+    if (birthdayToday(n) && !ls.get(bday)) { ls.set(bday, '1'); const h = headPos(a); hearts(h.x, h.y, 3); return "It's my birthday today!"; }
+    const seenK = 'uwb.npcsaw.' + n.id + '.' + home.me.role, seen = ls.get(seenK), now2 = lookKey();
+    ls.set(seenK, now2);
+    if (seen && seen !== now2) return pick(['Love the new outfit!', 'Ooh, new look? Cute!', 'That outfit suits you!']);
+    const fav = lastFavour(n.id);
+    if (fav && Math.random() < 0.4) return `Thanks again for ${fav.length > 22 ? 'the favour' : fav}!`;
+    return both ? pick(['Hello, you two!', 'Hi lovebirds!', `Hi ${you}!`]) : pick([`Hi ${you}!`, 'Hello!', `Morning, ${you}!`, 'Hey there!']);
+  }
+  function npcSocial(dt) {
+    const me = home.me, list = (home.npcs || []).filter(a => !a.inside && a.g.style.display !== 'none' && !a.path);
+    waveGap -= dt;
+    // a neighbour you walk past looks up and waves
+    if (waveGap <= 0 && me.moving && !home.busy) {
+      const a = list.find(o => dist(o, me) < 2.8 && !(o.chatting > now()) && !(o.talkUntil > now()) && (o.waveAt || 0) < now() && (!o.task || o.task.act !== 'work'));
+      if (a) {
+        a.waveAt = now() + 150000; waveGap = 6;
+        if (!a.sitting) faceTo(a, me.x, me.y);
+        if (UWB.anim) UWB.anim.pose(a, 'wave', 1600);
+        bubble(a, greet(a), 2200);
+        setTimeout(() => { if (home && UWB.anim && !home.busy) UWB.anim.pose(me, 'wave', 900); }, 500);
+      }
+    }
+    // two neighbours who bump into each other stop for a chat
+    pairT -= dt; if (pairT > 0) return; pairT = 1;
+    const idle = list.filter(o => !o.sitting && o.task && o.task.act === 'look' && !(o.talkUntil > now()) && !(o.chatting > now()) && (o.pairAt || 0) < now());
+    for (let i = 0; i < idle.length; i++) for (let j = i + 1; j < idle.length; j++) {
+      const a = idle[i], b = idle[j];
+      if (dist(a, b) > 2.6) continue;
+      const until = now() + 6500;
+      [a, b].forEach(o => { o.talkUntil = until; o.pairAt = now() + 240000; o.wait = Math.max(o.wait, 7); });
+      faceTo(a, b.x, b.y); faceTo(b, a.x, a.y);
+      const w = TALK[home.weather] || TALK.sun;
+      const l1 = pick(Math.random() < 0.5 ? w : TALK.any), l2 = pick(TALK.any.filter(x => x !== l1));
+      if (UWB.anim) UWB.anim.pose(a, 'talk', 2400);
+      bubble(a, l1, 2200);
+      setTimeout(() => { if (!home) return; if (UWB.anim) UWB.anim.pose(b, 'talk', 2400); bubble(b, l2, 2200); }, 2600);
+      return;
+    }
   }
   function updateNpcs(dt) {
     if (!home.npcs) return;
@@ -1162,9 +1237,11 @@ window.UWB = window.UWB || {};
         return;
       }
       if (a.chatting && a.chatting > now()) return;
+      if (a.talkUntil && a.talkUntil > now()) return;
       a.wait -= dt;
       if (a.wait <= 0) { if (a.sitting) standUp(a, true); npcNext(a); }
     });
+    npcSocial(dt);
     // Biscuit trots after Mr. Bramble
     (home.npcPets || []).forEach(d => {
       const o = d.owner;
@@ -1179,7 +1256,8 @@ window.UWB = window.UWB || {};
     const n = a.npc;
     a.chatting = now() + 4000;
     faceTo(a, home.me.x, home.me.y); faceTo(home.me, a.x, a.y);
-    const line = n.lines[Math.floor(Math.random() * n.lines.length)];
+    const line = birthdayToday(n) ? "It's my birthday! Thank you for stopping by." : n.lines[Math.floor(Math.random() * n.lines.length)];
+    if (birthdayToday(n)) { const h = headPos(a); hearts(h.x, h.y, 4); sparkles(h.x, h.y); }
     bubble(a, line.length > 34 ? line.slice(0, 32) + '…' : line, 2600);
     say(`${n.name} (${n.job.toLowerCase()}): ${line}`);
     UWB.econ.earn('npc:' + n.id, { xp: 2, note: `Chatted with ${n.name}` });
@@ -1537,6 +1615,9 @@ window.UWB = window.UWB || {};
       setNav(null); applyCamera(0, true);
       const clerk = (home.npcs || []).find(a => a.npc.id === sh.clerk);
       const here = clerk && !clerk.inside && UWB.shops.insideId(clerk) === id;
+      // shopkeepers recognise regulars (counted per visit, on this device)
+      const vk = 'uwb.visits.' + id, visits = Number(ls.get(vk) || 0) + 1; ls.set(vk, String(visits));
+      if (here && visits >= 3 && !id.startsWith('home_')) { faceTo(clerk, home.me.x, home.me.y); bubble(clerk, pick(['Welcome back!', 'Our favourite regulars!', 'Back again? Yay!']), 2400); if (UWB.anim) UWB.anim.pose(clerk, 'wave', 1400); }
       say(sh.welcome ? sh.welcome + (here ? ` ${clerk.npc.name} is at the counter.` : '') : id === 'cozy' ? `Welcome to Cozy Corner!${here ? ' Ivy is at the counter.' : ''} Look around the display rooms; anything you buy is delivered to your Build Mode storage.` : `Welcome to Bloom Boutique!${here ? ' Coco is at the counter.' : ''} Try things on, then see the whole look in the fitting room.`);
     });
   }
@@ -2225,7 +2306,10 @@ window.UWB = window.UWB || {};
   function todayWeather() {
     const d = new Date();
     const n = (d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate()) * 9301 % 233280 / 233280;
-    return n < 0.55 ? 'sun' : n < 0.75 ? 'cloud' : n < 0.88 ? 'rain' : 'petals';
+    const w = n < 0.55 ? 'sun' : n < 0.75 ? 'cloud' : n < 0.88 ? 'rain' : 'petals';
+    // December to February: rainy days snow, some grey days too, and no blossom petals
+    if ([11, 0, 1].includes(d.getMonth())) return w === 'rain' || (w === 'cloud' && n > 0.66) ? 'snow' : w === 'petals' ? 'cloud' : w;
+    return w;
   }
   function nightAmount() {
     const d = new Date(), h = d.getHours() + d.getMinutes() / 60;
@@ -2247,6 +2331,28 @@ window.UWB = window.UWB || {};
     const lg = $('lightIn');
     if (lg) { lg.setAttribute('fill', L.tint); lg.setAttribute('opacity', (st.lights ? (0.05 + n * 0.3) * L.bright : 0).toFixed(2)); }
     svg.style.setProperty('--glow', L.glow);
+  }
+  // Rainy days leave puddles on the pavements and in the square, with raindrops rippling in them.
+  function makePuddles() {
+    const old = $('puddles'); if (old) old.remove();
+    if (home.weather !== 'rain') return;
+    let seed = 7, s = '';
+    const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    const spots = [];
+    (T.WALKS || []).forEach(([x0, y0, x1, y1]) => { const len = Math.max(x1 - x0, y1 - y0); for (let k = 3; k < len; k += 9 + rnd() * 6) spots.push(x1 - x0 > y1 - y0 ? [x0 + k, (y0 + y1) / 2] : [(x0 + x1) / 2, y0 + k]); });
+    for (let i = 0; i < 6; i++) spots.push([3 + rnd() * 9, 56 + rnd() * 24]);
+    for (let i = 0; i < 5; i++) spots.push([2 + rnd() * 14, 12.5 + rnd() * 6.5]);   // your yard
+    spots.forEach(([x, y]) => {
+      const p = P(x, y, 0), w = 14 + rnd() * 16, d = (-rnd() * 2).toFixed(2);
+      s += `<g transform="translate(${p[0].toFixed(0)},${p[1].toFixed(0)})"><ellipse rx="${w.toFixed(0)}" ry="${(w * 0.42).toFixed(0)}" fill="#b9cbe6" opacity=".55"/><ellipse rx="${(w * 0.6).toFixed(0)}" ry="${(w * 0.2).toFixed(0)}" cy="-1" fill="#e6eefb" opacity=".5"/><ellipse class="ripple" style="animation-delay:${d}s" rx="${(w * 0.35).toFixed(0)}" ry="${(w * 0.15).toFixed(0)}" fill="none" stroke="#fff" stroke-width="1.2"/></g>`;
+    });
+    const g = el(layer('bg'), `<g style="pointer-events:none">${s}</g>`); g.id = 'puddles';
+  }
+  // Are you (or anyone) out in the open air?
+  function outdoorsAt(a) {
+    if (!a || a.inside || (a.g && a.g.style.display === 'none')) return false;
+    if (a.x < 18 && a.y < 11) return false;                     // the house
+    return !M.inside(a) && !UWB.shops.insideId(a) && !(UWB.homes.insideAt && UWB.homes.insideAt(a));
   }
   function buildSky() {
     // night overlays (multiply) and rain/petal particles, in the effects layer
@@ -2767,6 +2873,7 @@ window.UWB = window.UWB || {};
       M.start(); home.unsubs.push(M.onCart(() => { if (home) { drawCarry(); updateMartChip(); } }));
       { const ar = document.createElement('div'); ar.id = 'navArrow'; ar.hidden = true; ar.innerHTML = '<svg viewBox="-12 -12 24 24" width="34" height="34"><path d="M10,0 L-8,-9 L-4,0 L-8,9Z" fill="#ffd27f" stroke="#6b5878" stroke-width="1.6"/></svg>'; stage.append(ar); }
       buildSky();
+      makePuddles();
       // what love.js and garden.js need
       home.you = me;
       home.heartsAtMe = n => { const h = headPos(home.me); hearts(h.x, h.y, n); };
@@ -2885,6 +2992,7 @@ window.UWB = window.UWB || {};
       svg.setAttribute('viewBox', '0 0 800 450');
       svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
       keysDown.clear(); pointers.clear(); order = []; ball = null; butterflies = [];
+      if (UWB.sky) UWB.sky.unmount(); document.body.classList.remove('sky-out');
       home = null;
     },
 
@@ -2976,6 +3084,7 @@ window.UWB = window.UWB || {};
       if (me.cart && me._flip !== me.view.flip) { me._flip = me.view.flip; drawCarry(); }
       if (me.bags && T.inProperty(me.x, me.y)) { me.bags = false; drawCarry(); say('Groceries put away in the fridge and pantry.'); }
       updateTownState();
+      if (UWB.sky) { const d = new Date(); UWB.sky.update(stage, { outdoors: outdoorsAt(me), weather: home.weather, hour: d.getHours() + d.getMinutes() / 60 }); }
       updateNav();
 
       // ---- walls fade when they hide someone ----
@@ -3036,5 +3145,5 @@ window.UWB = window.UWB || {};
   }
 
   UWB.scenes = Object.assign(UWB.scenes || {}, { home: scene });
-  UWB.isoDebug = { cullInfo: () => ({ bits: groundBits ? groundBits.length : null, off: groundBits ? groundBits.filter(g => g.off).length : 0, view, sample: groundBits ? groundBits.slice(0, 3).map(g => g.b.map(Math.round)) : null }), findPath, freeAt, get home() { return home; }, get grid() { return grid; }, setZoom, get zoom() { return zoomT; }, sortScene, enterStore: () => enterStore(), api: shopApi, sitHere: (k, t) => sitHere(k, t), sitDown: (a, k, i) => sitDown(a, k, i), goSleep: a => goSleep(a), wake: a => wake(a), fade: f => fade(f), get push() { return push; } };
+  UWB.isoDebug = { cullInfo: () => ({ bits: groundBits ? groundBits.length : null, off: groundBits ? groundBits.filter(g => g.off).length : 0, view, sample: groundBits ? groundBits.slice(0, 3).map(g => g.b.map(Math.round)) : null }), findPath, freeAt, get home() { return home; }, get grid() { return grid; }, setZoom, get zoom() { return zoomT; }, sortScene, enterStore: () => enterStore(), api: shopApi, sitHere: (k, t) => sitHere(k, t), sitDown: (a, k, i) => sitDown(a, k, i), goSleep: a => goSleep(a), wake: a => wake(a), fade: f => fade(f), get push() { return push; }, setWeather: w => { home.weather = w; makePuddles(); } };
 }

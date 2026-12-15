@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-15 · Weather, light and neighbour life (cinematic expansion, Phase 3 part 1)
+- Rain, snow (in winter), petals and drifting cloud shadows over the whole town, with puddles and splashes
+- Warm sunrise, golden-hour and sunset light
+- Umbrellas for you, PS and the neighbours in the rain
+- Neighbours carry shopping bags and coffee, eat at restaurants, chat with each other, wave at you, notice new outfits, remember favours and celebrate birthdays
+- Shopkeepers welcome regulars back
+
+
 ## 2026-12-15 · Bedtime, scene changes and scene fixes (cinematic expansion, Phase 2 complete)
 - You sink under the covers when getting into bed, and slide out and stretch when you wake
 - The camera eases in toward you before the fade when entering shops, homes and the Bloom Mart

@@ -293,5 +293,5 @@ UWB.town = (() => {
     return s + '</svg>';
   }
 
-  return { L, POND, FOUNTAIN, SQUARE, pieces, groundSVG, BUILDINGS, BY, doorSpot, GATE, INSIDE_GATE, OUTSIDE_GATE, inProperty, NPCS, PLACES, homeOf, slotNow, BENCHES, PLACES_MAP, LATER, mapSVG, LAMPS };
+  return { L, POND, FOUNTAIN, SQUARE, pieces, groundSVG, BUILDINGS, BY, doorSpot, GATE, INSIDE_GATE, OUTSIDE_GATE, inProperty, NPCS, PLACES, homeOf, slotNow, BENCHES, PLACES_MAP, LATER, mapSVG, LAMPS, ROADS, WALKS };
 })();

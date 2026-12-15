@@ -43,8 +43,31 @@ UWB.anim = (() => {
     ladle: `<path d="M0,2 L0,-16" stroke="#c99a6a" stroke-width="2.6" stroke-linecap="round"/><ellipse cy="-17" rx="3.4" ry="2.4" fill="#d9ab79" stroke="${O}" stroke-width="1"/>`,
     mug: `<rect x="-4.5" y="-6" width="9" height="10" rx="2" fill="#fff8f2" stroke="${O}" stroke-width="1.3"/><path d="M4.5,-3 q4,0 4,3 q0,3 -4,3" fill="none" stroke="${O}" stroke-width="1.3"/><rect x="-3.5" y="-5" width="7" height="2.5" fill="#b98a6a"/>`,
     phone: `<rect x="-4" y="-11" width="8" height="13" rx="2" fill="#5a4b6e" stroke="${O}" stroke-width="1.2"/><rect x="-2.6" y="-9.4" width="5.2" height="8.6" rx="1" fill="#cfe4fb"/>`,
+    cup: `<path d="M-4,-9 L4,-9 L3,3 L-3,3Z" fill="#fff8f2" stroke="#6b5878" stroke-width="1.2"/><rect x="-4.6" y="-11" width="9.2" height="2.6" rx="1" fill="#c99a6a" stroke="#6b5878" stroke-width="1"/><rect x="-3.6" y="-5" width="7.2" height="3.2" fill="#a8d5a2"/>`,
     bag: `<path d="M-3,0 q3,-6 6,0" fill="none" stroke="${O}" stroke-width="1.4"/><path d="M-8,1 H8 L6,17 H-6Z" fill="#dff1e6" stroke="${O}" stroke-width="1.4"/><path d="M-3,8 q3,-3 6,0" fill="none" stroke="#8fcfa5" stroke-width="1.4"/>`
   };
+  // The umbrella: from the raised hand up to a canopy centred over the head, drawn behind the head
+  // (so the handle doesn't cross the face) and moving with the body.
+  function umbrellaSVG(side) {
+    const hx = side ? 5 : -17, top = -112, cx = side ? 2 : -4;
+    const sc = [-36, -24, -12, 0, 12, 24, 36];
+    let rim = `M${cx - 38},${top + 10}`;
+    for (let i = 1; i < sc.length; i++) rim += ` Q${cx + (sc[i - 1] + sc[i]) / 2},${top + 15} ${cx + sc[i]},${top + 10}`;
+    rim += ` L${cx + 38},${top + 10}`;
+    return `<path d="M${hx},-50 L${cx},${top}" stroke="#6b5878" stroke-width="2"/><path d="M${hx},-50 q0,5 -4,5" fill="none" stroke="#6b5878" stroke-width="1.8"/>` +
+      `<path d="M${cx - 38},${top + 10} Q${cx - 36},${top - 18} ${cx},${top - 20} Q${cx + 36},${top - 18} ${cx + 38},${top + 10} ${rim.slice(rim.indexOf(' Q'))}Z" fill="#ffb3c6" stroke="#6b5878" stroke-width="1.5"/>` +
+      `<path d="M${cx},${top - 20} Q${cx - 6},${top - 4} ${cx - 12},${top + 12} M${cx},${top - 20} Q${cx + 6},${top - 4} ${cx + 12},${top + 12}" fill="none" stroke="#f7a8bd" stroke-width="1.2"/><circle cx="${cx}" cy="${top - 21}" r="2.4" fill="#6b5878"/>`;
+  }
+  function setUmbrella(a, on, side) {
+    const P = a.parts, key = on ? (side ? 's' : 'f') : '';
+    if (P.umb === key) return;
+    P.umb = key;
+    const old = P.bob && P.bob.querySelector(':scope > .umbr'); if (old) old.remove();
+    if (!on || !P.bob) return;
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('class', 'umbr'); g.innerHTML = umbrellaSVG(side);
+    P.bob.insertBefore(g, P.bob.firstChild);
+  }
   function setProp(a, arm, name) {
     const P = a.parts, el = P[arm];
     if (!el || P.prop[arm] === name) return;
@@ -67,6 +90,8 @@ UWB.anim = (() => {
     if (a.bike) return 'bike';
     if (a.cart) return 'push';
     if (a.bags) return 'bags';
+    if (opts && opts.umbrella) return 'umbrella';
+    if (a.cup) return 'cup';
     return null;
   }
   // Arm angles for a pose, in the character's own frame (it faces +x in the side view).
@@ -104,6 +129,13 @@ UWB.anim = (() => {
       case 'bike': return side ? { A: -62, B: -62 } : { A: 28, B: -28 };
       case 'rider': return side ? { A: -70, B: -70 } : { A: -24, B: 24 };
       case 'carrier': return side ? { A: 38, B: 38 } : { A: 42, B: -42 };
+      case 'umbrella': return side ? { A: -170 } : { A: 175 };
+      case 'cup': { // a to-go coffee: held at the chest, sipped now and then when standing
+        const c = ((t - k) % 6) / 6, up = c < 0.1 ? c / 0.1 : c < 0.3 ? 1 : c < 0.4 ? 1 - (c - 0.3) / 0.1 : 0;
+        return { A: (side ? -55 : 45) + (side ? -60 : 62) * up * (opts && opts.still ? 1 : 0), propA: 'cup' };
+      }
+      case 'talk': return side ? { A: -48 + 16 * o(t * 5) } : { A: 40 + 16 * o(t * 5) };
+      case 'wave': return side ? { A: -165 + 18 * o(t * 14) } : { A: 155 + 18 * o(t * 14) };
     }
     return null;
   }
@@ -170,8 +202,9 @@ UWB.anim = (() => {
     if (reduced) {
       ['legA', 'legB', 'bob', 'head', 'hair', 'skirt'].forEach(k => set(a, k, P[k], ''));
       const pa = pz ? poseArms(pz, a.view.v, 0, 0, Object.assign({ flip: a.view.flip }, opts)) : null;
-      set(a, 'armA', P.armA, pa ? `rotate(${pa.A})` : ''); set(a, 'armB', P.armB, pa ? `rotate(${pa.B})` : '');
+      set(a, 'armA', P.armA, pa && pa.A != null ? `rotate(${pa.A})` : ''); set(a, 'armB', P.armB, pa && pa.B != null ? `rotate(${pa.B})` : '');
       setProp(a, 'armA', pa && pa.propA); setProp(a, 'armB', pa && pa.propB);
+      setUmbrella(a, pz === 'umbrella', a.view.v === 'E');
       return;
     }
 
@@ -197,7 +230,9 @@ UWB.anim = (() => {
     const idleArm = 1.2 * Math.sin(t * 1.1) * (1 - w);
     const swing = (16 + 12 * run) * w;
     const walkA = -swing * c1 + idleArm, walkB = swing * c1 - idleArm;
-    const pa = pz ? poseArms(pz, v, now, a.act ? a.act.t0 : 0, Object.assign({ flip: a.view.flip }, opts)) : null;
+    const pa = pz ? poseArms(pz, v, now, a.act ? a.act.t0 : 0, Object.assign({ flip: a.view.flip, still: !a.moving }, opts)) : null;
+    // a pose that only uses one hand leaves the other one walking normally
+    if (pa) { if (pa.A == null) pa.A = walkA; if (pa.B == null) pa.B = walkB; }
     // move into and out of a pose smoothly; carrying bags or pushing a cart still lets the other arm swing
     a.pw = ease(a.pw, pa ? 1 : 0, Math.min(1, dt * 9));
     a.paA = ease(a.paA, pa ? pa.A : walkA, Math.min(1, dt * 12)); a.paB = ease(a.paB, pa ? pa.B : walkB, Math.min(1, dt * 12));
@@ -205,6 +240,7 @@ UWB.anim = (() => {
     set(a, 'armA', P.armA, `rotate(${f(walkA + (a.paA - walkA) * a.pw * (pz === 'bags' && pa && !pa.propA ? 1 - keepSwing : 1))})`);
     set(a, 'armB', P.armB, `rotate(${f(walkB + (a.paB - walkB) * a.pw * (pz === 'bags' && pa && !pa.propB ? 1 - keepSwing : 1))})`);
     setProp(a, 'armA', pa && a.pw > 0.3 ? pa.propA : null); setProp(a, 'armB', pa && a.pw > 0.3 ? pa.propB : null);
+    setUmbrella(a, pz === 'umbrella' && a.pw > 0.5, side);
     // hair and skirts follow the body: they trail when walking and settle when you stop
     const trail = -(side ? 4 : three ? 2.5 : 0) * (1 + run) * w;
     set(a, 'hair', P.hair, `rotate(${f(trail + 1.6 * Math.sin(ph * 2) * w + 1.3 * Math.sin(t * 1.7) * idleK(w))},0,-72)`);
